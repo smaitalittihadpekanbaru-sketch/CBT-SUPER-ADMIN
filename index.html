@@ -498,6 +498,8 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
             <select id="jSens"><option>Rendah</option><option selected>Sedang</option><option>Tinggi</option><option>Sangat tinggi</option><option>Maksimal</option></select><span class="sens-ket" id="jSensKet"></span></div>
           <div><label title="Tingkat transparansi tulisan watermark di layar siswa">Transparansi watermark</label>
             <select id="jTandaAir"><option value="Samar" selected>Samar (paling transparan)</option><option value="Sedang">Sedang</option><option value="Jelas">Jelas</option><option value="Mati">Mati (tanpa watermark)</option></select></div>
+          <div><label title="Kalkulator dasar selalu tersedia untuk siswa. Pilih Saintifik untuk mengaktifkan fungsi sin/cos/tan, akar, pangkat, log, dll (mis. ujian Matematika).">Kalkulator siswa</label>
+            <select id="jKalkulator"><option value="Dasar" selected>Dasar — kalkulator biasa (selalu aktif)</option><option value="Saintifik">Saintifik — izinkan kalkulator saintifik</option></select></div>
           <div style="grid-column:1/-1"><label>Kelas peserta <span class="ket">(tidak ada yang dicentang = semua siswa boleh mengerjakan)</span></label><div id="jKelas" class="pilih-kelas"></div></div>
           <div style="grid-column:1/-1" id="jPengampuWadah" class="sembunyi"><label>Guru pengampu <span class="ket">(konfirmasi: ujian masuk ke akun guru ini — soal, pemantauan, buka kunci, penilaian, unduhan; maks. 6. Hijau = mapel cocok)</span></label>
             <input type="text" id="jPengampuCari" placeholder="Cari nama guru atau mapel…"><div id="jPengampu" class="pilih-guru"></div></div>
@@ -967,6 +969,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
     <button id="bSebelum" title="Panah kiri">‹ Sebelumnya</button>
     <button id="bTombolJawab" class="utama" title="Tombol J / spasi">Tampilkan jawaban &amp; pembahasan</button>
     <button id="bBerikut" title="Panah kanan">Berikutnya ›</button>
+    <button id="bEdit" title="Edit soal yang sedang ditampilkan">✎ Edit soal</button>
     <button id="bKecil" title="Perkecil huruf">A−</button><button id="bBesar" title="Perbesar huruf">A+</button>
     <button id="bPenuh" title="Layar penuh untuk proyektor">⛶ Layar penuh</button>
     <button id="bTutup" title="Esc">✕ Tutup</button>
@@ -1298,7 +1301,7 @@ $('btnSimpanUjian').onclick = () => tombolProses($('btnSimpanUjian'), 'Menyimpan
       portal: $('jPortal').value, acak_soal: $('jAcakSoal').value, acak_opsi: $('jAcakOpsi').value, pembahasan: $('jPemb').value, wajib_seb: $('jSeb').value, skema_nilai: $('jSkema').value,
       kelas_peserta: bacaPilihKelas($('jKelas')), kkm: $('jKkm').value, tampil_nilai: $('jTampil').value,
       kirim_awal: $('jKirimAwal').value, batas_pelanggaran: $('jBatasViol').value, subtes: $('jSubtesAktif').checked ? bacaSubtes() : [],
-      sensitivitas: $('jSens').value, tanda_air: $('jTandaAir').value, guru_pengampu: USER.role === 'Admin' ? bacaPengampu() : undefined, porsi_pg: $('jPorsi').value, bahasa_sert: $('jBahasaSert').value, hasil_siswa: $('jHasilSiswa').value };
+      sensitivitas: $('jSens').value, tanda_air: $('jTandaAir').value, kalkulator: $('jKalkulator').value, guru_pengampu: USER.role === 'Admin' ? bacaPengampu() : undefined, porsi_pg: $('jPorsi').value, bahasa_sert: $('jBahasaSert').value, hasil_siswa: $('jHasilSiswa').value };
     const pk = !$('jId').value && window.BANK_JADWAL;          // jadwal baru dari Bank Paket Soal: soal paket disalin otomatis
     const d = pk ? await api('cbtBankPaket', { op: 'pakai', paket_id: pk.paket_id, ujian: uj }) : await api('cbtUjian', { op: 'simpan', ujian: uj });
     if (pk && window.BANK) BANK.data = null;
@@ -3354,7 +3357,7 @@ function gambarBahas() {
   const audLama = document.querySelector('#bIsi .b-audio');
   const audSama = !!(audLama && aud && audLama.dataset.url === aud.url);        // audio rentang yang sama tetap berputar saat pindah soal
   const kiri = q.stimulus_text || q.media_url || aud;
-  $('bJudul').textContent = (u.judul_test || 'Soal') + (u.kategori_test ? ' · ' + u.kategori_test : '');
+  $('bJudul').textContent = (u.judul_test || 'Soal') + (u.mapel ? ' · ' + u.mapel : '') + (u.kategori_test ? ' · ' + u.kategori_test : '');
   $('bNomor').textContent = 'Soal ' + (BAHAS.i + 1) + ' dari ' + SOAL.length + (q.section_module ? ' · ' + q.section_module : '');
   $('bTombolJawab').textContent = BAHAS.buka ? 'Sembunyikan jawaban' : 'Tampilkan jawaban & pembahasan';
   $('bIsi').className = 'b-isi' + (kiri ? ' dua' : '');
@@ -3383,6 +3386,16 @@ $('bKecil').onclick = () => { BAHAS.skala = Math.max(0.8, Math.round((BAHAS.skal
 $('bBesar').onclick = () => { BAHAS.skala = Math.min(2, Math.round((BAHAS.skala + 0.1) * 10) / 10); gambarBahas(); };
 $('bPenuh').onclick = () => { const el = $('bahas'); if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else if (el.requestFullscreen) el.requestFullscreen().catch(() => { }); };
 $('bNomorList').onclick = e => { const b = e.target.closest('button'); if (b) pindahBahas(Number(b.dataset.i)); };
+$('bEdit').onclick = async () => {                                  // edit soal langsung dari pratinjau (tersimpan ke ujian yang sama — tetap per mapel)
+  if (!SOAL.length) return;
+  const idNow = (SOAL[BAHAS.i] || {}).question_id;
+  $('tirai').style.zIndex = '120';                                 // dialog editor di atas layar pratinjau
+  try { await editorSoal(SOAL[BAHAS.i]); } finally { $('tirai').style.zIndex = ''; }
+  if (!SOAL.length) return tutupBahas();
+  const idx = SOAL.findIndex(q => q.question_id === idNow);
+  BAHAS.i = idx >= 0 ? idx : Math.min(BAHAS.i, SOAL.length - 1);
+  BAHAS.buka = false; gambarBahas();
+};
 document.addEventListener('keydown', e => {
   if ($('bahas').classList.contains('sembunyi') || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); pindahBahas(BAHAS.i + 1); }
@@ -5578,6 +5591,7 @@ function aturFormJadwal531(x) {
   if (admin) { $('jPengampuCari').value = ''; gambarPilihPengampu(x ? (x.guru_pengampu || []).slice() : []); }
   $('jSens').value = x && x.sensitivitas ? x.sensitivitas : 'Sedang'; $('jSensKet').textContent = SENS_KET[$('jSens').value];
   $('jTandaAir').value = x && x.tanda_air ? x.tanda_air : 'Samar';
+  $('jKalkulator').value = x && x.kalkulator === 'Saintifik' ? 'Saintifik' : 'Dasar';
 }
 
 /* ---------- sesi paralel jurusan (kelas XII: 2–3 mapel bersamaan, satu token) ---------- */
@@ -7259,6 +7273,7 @@ async function jadwalDariPaket(id, sudah) {
   atur('jBahasaSert', m.bahasa_sert); atur('jHasilSiswa', m.hasil_siswa);
   if (m.sensitivitas) { atur('jSens', m.sensitivitas); try { $('jSensKet').textContent = SENS_KET[$('jSens').value] || ''; } catch (e) { } }
   if (m.tanda_air) atur('jTandaAir', m.tanda_air);
+  if (m.kalkulator) atur('jKalkulator', m.kalkulator);
   aturSubtes(m.subtes || []);
   window.BANK_JADWAL = { paket_id: id, nama: p.nama_paket, jumlah: d.soal.length };
   $('jPaketInfo').innerHTML = `<div class="bk-banner">📦 <b>Soal dari Bank Paket:</b> ${teks(p.nama_paket)} · <b>${d.soal.length} soal</b> ${rincianTipe(info.tipe)}<br>
@@ -8105,4 +8120,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 857971 -->
+<!-- AKHIR BERKAS Guru · 859313 -->
