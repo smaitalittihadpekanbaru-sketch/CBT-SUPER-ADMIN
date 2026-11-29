@@ -499,7 +499,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <div><label title="Tingkat transparansi tulisan watermark di layar siswa">Transparansi watermark</label>
             <select id="jTandaAir"><option value="Samar" selected>Samar (paling transparan)</option><option value="Sedang">Sedang</option><option value="Jelas">Jelas</option><option value="Mati">Mati (tanpa watermark)</option></select></div>
           <div><label title="Kalkulator dasar selalu tersedia untuk siswa. Pilih Saintifik untuk mengaktifkan fungsi sin/cos/tan, akar, pangkat, log, dll (mis. ujian Matematika).">Kalkulator siswa</label>
-            <select id="jKalkulator"><option value="Dasar" selected>Dasar — kalkulator biasa (selalu aktif)</option><option value="Saintifik">Saintifik — izinkan kalkulator saintifik</option></select></div>
+            <select id="jKalkulator"><option value="Mati">Tidak ada — tanpa kalkulator</option><option value="Dasar" selected>Dasar — kalkulator biasa</option><option value="Saintifik">Saintifik — kalkulator saintifik</option></select></div>
           <div style="grid-column:1/-1"><label>Kelas peserta <span class="ket">(tidak ada yang dicentang = semua siswa boleh mengerjakan)</span></label><div id="jKelas" class="pilih-kelas"></div></div>
           <div style="grid-column:1/-1" id="jPengampuWadah" class="sembunyi"><label>Guru pengampu <span class="ket">(konfirmasi: ujian masuk ke akun guru ini — soal, pemantauan, buka kunci, penilaian, unduhan; maks. 6. Hijau = mapel cocok)</span></label>
             <input type="text" id="jPengampuCari" placeholder="Cari nama guru atau mapel…"><div id="jPengampu" class="pilih-guru"></div></div>
@@ -5591,7 +5591,7 @@ function aturFormJadwal531(x) {
   if (admin) { $('jPengampuCari').value = ''; gambarPilihPengampu(x ? (x.guru_pengampu || []).slice() : []); }
   $('jSens').value = x && x.sensitivitas ? x.sensitivitas : 'Sedang'; $('jSensKet').textContent = SENS_KET[$('jSens').value];
   $('jTandaAir').value = x && x.tanda_air ? x.tanda_air : 'Samar';
-  $('jKalkulator').value = x && x.kalkulator === 'Saintifik' ? 'Saintifik' : 'Dasar';
+  $('jKalkulator').value = x && ['Mati', 'Dasar', 'Saintifik'].indexOf(x.kalkulator) >= 0 ? x.kalkulator : 'Dasar';
 }
 
 /* ---------- sesi paralel jurusan (kelas XII: 2–3 mapel bersamaan, satu token) ---------- */
@@ -8120,4 +8120,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 859313 -->
+<!-- AKHIR BERKAS Guru · 859378 -->
