@@ -664,6 +664,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <button class="tombol netral kecil" id="btnLembar" title="Setiap soal, jawaban siswa (esai lengkap), kunci, dan hasil — cetak/PDF per siswa atau Excel">🧾 Laporan jawaban siswa</button>
           <button class="tombol netral kecil" id="btnKecurangan" title="Indeks risiko per siswa, kemiripan jawaban antarsiswa (PG & esai), jejak pelanggaran">🕵 Analisis kecurangan</button>
           <button class="tombol netral kecil" id="btnRadar" title="Radar anti-kecurangan LANGSUNG: sinyal jendela berbagi/layar terbagi, pindah tab, tangkapan layar, indeks risiko, + analisis kemiripan. Hanya menandai, tidak mengunci siswa jujur.">🛰 Radar langsung</button>
+          <button class="tombol kecil" id="btnTutupSemua" title="Admin: submit & nilai SELURUH siswa yang masih mengerjakan ujian ini sekarang (mengakhiri ujian lebih awal)">⏹ Submit semua hasil</button>
           <button class="tombol netral kecil" id="btnValidasi" title="Nilai final & benar → tampil di Wali Kelas dan laporan PAS/PTS">✓ Validasi nilai</button>
         </div>
         <div id="pBelum" style="margin-top:10px"></div>
@@ -1117,6 +1118,7 @@ async function bukaDasbor(d) {
   $('pwBawaan').classList.toggle('sembunyi', !d.passwordBawaan);
   const admin = USER.role === 'Admin';
   $('tabGuru').classList.toggle('sembunyi', !admin); $('tabTryout').classList.toggle('sembunyi', !admin); $('tabWali').classList.toggle('sembunyi', !(admin || USER.wali_kelas));
+  if ($('btnTutupSemua')) $('btnTutupSemua').classList.toggle('sembunyi', !admin);   // "Submit semua hasil" hanya untuk admin
   if (USER.role === 'Wali Kelas') {                       // akun wali kelas (dibuat admin): hanya menu Wali Kelas & Akun
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('sembunyi', ['wali', 'akun'].indexOf(b.dataset.t) < 0));
     $('uInfo').textContent = 'Wali Kelas · ' + (USER.wali_kelas || '-');
@@ -6402,6 +6404,17 @@ function siapkanRekap531() {
   if ($('btnLembar')) $('btnLembar').onclick = () => tombolProses($('btnLembar'), 'Menyiapkan…', lembarJawaban);
   if ($('btnKecurangan')) $('btnKecurangan').onclick = () => tombolProses($('btnKecurangan'), 'Menganalisis…', analisisKecurangan);
   if ($('btnRadar')) $('btnRadar').onclick = bukaRadar;
+  if ($('btnTutupSemua')) $('btnTutupSemua').onclick = async () => {        // ADMIN: submit & nilai seluruh siswa yang masih mengerjakan ujian ini
+    const ex = $('pUjian').value; if (!ex) return kabar('Pilih ujian dulu.');
+    const u = (UJIAN || []).find(x => x.exam_id === ex) || {};
+    if (!await tanya('Submit SEMUA hasil ujian?', `<p>Seluruh siswa yang <b>masih mengerjakan</b> ujian <b>${teks(u.judul_test || 'ini')}</b> akan <b>langsung diselesaikan & dinilai</b> sekarang (mengakhiri ujian lebih awal).</p><p class="ket">Tidak dapat dibatalkan. Siswa yang sudah selesai tidak terpengaruh.</p>`, 'Ya, submit semua')) return;
+    try {
+      kabar('Menyelesaikan & menilai semua sesi…');
+      const d = await api('cbtTutupSemua', { exam_id: ex }, { coba: 1, batas: 300000 });
+      kabar(d.pesan || ((d.ditutup || 0) + ' sesi diselesaikan.'));
+      if (typeof muatPantau === 'function') muatPantau();
+    } catch (e) { kabar(e.message); }
+  };
   if ($('btnValidasi')) $('btnValidasi').onclick = () => tombolProses($('btnValidasi'), 'Memproses…', validasiNilai).then(aturTombolValidasi);
   if ($('btnBuatGuru')) $('btnBuatGuru').onclick = () => formAkunGuru(null);
   if ($('btnPinSlip')) $('btnPinSlip').onclick = cetakSlipPin;
@@ -8120,4 +8133,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 859378 -->
+<!-- AKHIR BERKAS Guru · 860665 -->
