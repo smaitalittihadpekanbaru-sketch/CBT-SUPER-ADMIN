@@ -673,7 +673,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
       <div class="angka" id="pAngka"></div>
       <div class="kartu blok">
         <p class="ket">Siswa dengan pelanggaran disorot merah dan diurutkan paling atas. Buka kunci hanya setelah pengawas mengonfirmasi penyebabnya.</p>
-        <div class="gulir"><table id="tabelPantau"><thead><tr><th>#</th><th>Siswa</th><th>Kelas</th><th>Ruang</th><th>Status</th><th>Dijawab</th><th>Tempel</th><th>Tab</th><th>Multi</th><th>Total</th><th title="Indeks risiko kecurangan 0–100">Risiko</th><th>Log</th><th>Nilai</th><th></th></tr></thead><tbody></tbody></table></div>
+        <div class="gulir"><table id="tabelPantau"><thead><tr><th>#</th><th>Siswa</th><th>Kelas</th><th>Ruang</th><th title="Jenis perangkat & browser yang dipakai siswa">Perangkat</th><th>Status</th><th>Dijawab</th><th>Tempel</th><th>Tab</th><th>Multi</th><th>Total</th><th title="Indeks risiko kecurangan 0–100">Risiko</th><th>Log</th><th>Nilai</th><th></th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
 
@@ -699,7 +699,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
       </div>
       <div class="angka" id="abAngka"></div>
       <div class="kartu blok">
-        <div class="gulir"><table id="tabelAbsen"><thead><tr><th>Ruang</th><th>Meja</th><th>NISN</th><th>Nama</th><th>Kelas</th><th>Hadir</th><th>Dicentang</th></tr></thead><tbody></tbody></table></div>
+        <div class="gulir"><table id="tabelAbsen"><thead><tr><th>Ruang</th><th>Meja</th><th>NISN</th><th>Nama</th><th>Kelas</th><th>Perangkat</th><th>Hadir</th><th>Dicentang</th></tr></thead><tbody></tbody></table></div>
       </div>
       <div class="kartu blok">
         <h3 style="margin:0 0 6px;font-size:15px">Rekap kehadiran per ruang</h3>
@@ -1214,7 +1214,7 @@ async function muatAbsen() {
   const terpilih = $('abRuang').value;
   $('abRuang').innerHTML = '<option value="">— Semua ruang —</option>' + rg.ruang.map(r => `<option value="${teks(r.ruang)}">${teks(r.ruang)} (${r.jumlah})</option>`).join('');
   if (terpilih) $('abRuang').value = terpilih;
-  gambarStatusWajib(rg.wajib);
+  gambarStatusWajib();
   const d = await api('cbtAbsen', { op: 'daftar', tanggal: tgl, ruang: $('abRuang').value });
   ABSEN = { tanggal: tgl, ruang: $('abRuang').value, siswa: d.siswa || [] };
   gambarAbsen();
@@ -1226,10 +1226,10 @@ function gambarAbsen() {
   const tb = document.querySelector('#tabelAbsen tbody');
   tb.innerHTML = list.map(s => `<tr${s.hadir ? ' style="background:#ECFDF5"' : ''}>
       <td>${teks(s.ruang)}</td><td style="text-align:center">${teks(s.meja)}</td><td style="white-space:nowrap">${teks(String(s.nisn))}</td>
-      <td>${teks(s.nama)}</td><td>${teks(s.kelas)}</td>
+      <td>${teks(s.nama)}</td><td>${teks(s.kelas)}</td><td class="ket">${s.perangkat ? teks(s.perangkat) : '—'}</td>
       <td style="text-align:center"><input type="checkbox" class="abCek" data-nisn="${teks(String(s.nisn))}" ${s.hadir ? 'checked' : ''} style="width:auto;transform:scale(1.4);cursor:pointer"></td>
       <td class="ket">${teks(s.oleh || '')}${s.waktu ? ' · ' + teks(s.waktu) : ''}</td></tr>`).join('')
-    || '<tr><td colspan="7" class="ket" style="text-align:center">Tidak ada siswa untuk filter ini.</td></tr>';
+    || '<tr><td colspan="8" class="ket" style="text-align:center">Tidak ada siswa untuk filter ini.</td></tr>';
   tb.querySelectorAll('.abCek').forEach(c => c.onchange = () => ubahHadir(c.dataset.nisn, c.checked, c));
   const total = ABSEN.siswa.length, hadir = ABSEN.siswa.filter(s => s.hadir).length;
   $('abAngka').innerHTML = abKotak('Total peserta', total) + abKotak('Sudah hadir', hadir, '#15803D') + abKotak('Belum hadir', total - hadir, (total - hadir) ? '#B4302B' : '');
@@ -1257,21 +1257,12 @@ async function muatAbsenRekap() {
   document.querySelector('#tabelAbsenRekap tbody').innerHTML = (d.ruang || []).map(r =>
     `<tr><td>${teks(r.ruang)}</td><td style="text-align:center">${r.total}</td><td style="text-align:center;color:#15803D">${r.hadir}</td><td style="text-align:center${r.belum ? ';color:#B4302B' : ''}">${r.belum}</td></tr>`).join('')
     || '<tr><td colspan="4" class="ket" style="text-align:center">Belum ada data ruang.</td></tr>';
-  gambarStatusWajib(d.wajib);
+  gambarStatusWajib();
 }
-function gambarStatusWajib(wajib) {
-  $('abWajib').innerHTML = wajib
-    ? '<span class="tanda hijau">🔒 Gerbang AKTIF — siswa wajib dicentang hadir dulu</span>'
-    : '<span class="tanda" style="background:#FEF3C7;color:#92400E">Gerbang MATI — semua siswa bisa langsung masuk</span>';
-  const admin = USER && USER.role === 'Admin';
-  $('abToggle').innerHTML = admin
-    ? `<button class="tombol ${wajib ? 'netral ' : ''}kecil" id="abSetWajib">${wajib ? 'Matikan gerbang kehadiran' : '🔒 Nyalakan gerbang kehadiran'}</button>`
-    : '<span class="ket">Hanya admin yang dapat menyalakan/mematikan gerbang.</span>';
-  if (admin && $('abSetWajib')) $('abSetWajib').onclick = async () => {
-    if (!confirm(wajib ? 'Matikan gerbang kehadiran? Semua siswa akan bisa masuk tanpa dicentang.' : 'Nyalakan gerbang kehadiran? Siswa yang belum dicentang TIDAK bisa masuk portal ujian hari ini.')) return;
-    try { await api('cbtAbsen', { op: 'setWajib', nilai: wajib ? 'Tidak' : 'Ya' }); kabar('Gerbang kehadiran ' + (wajib ? 'dimatikan' : 'dinyalakan') + '.'); muatAbsen().catch(() => { }); }
-    catch (e) { kabar(e.message); }
-  };
+function gambarStatusWajib() {
+  // Kehadiran SELALU wajib — tidak ada tombol nyalakan/matikan (menghindari celah siswa keburu masuk sebelum gerbang aktif).
+  $('abWajib').innerHTML = '<span class="tanda hijau">🔒 Kehadiran WAJIB — siswa yang belum dicentang tidak bisa masuk portal ujian</span>';
+  $('abToggle').innerHTML = '<span class="ket">Siswa yang belum hadir harus lapor ke pengawas untuk dicentang sebelum bisa mengerjakan.</span>';
 }
 
 /* ------------------------------ UJIAN ------------------------------ */
@@ -1619,7 +1610,7 @@ async function muatPantau(diam) {
   const mm = d2 => Math.floor(d2 / 60) + ':' + String(d2 % 60).padStart(2, '0');
   $('tabelPantau').querySelector('tbody').innerHTML = s.map((x, i) => `<tr class="${x.total > 0 ? 'langgar' : ''}" data-kelas="${teks(x.kelas)}">
     <td>${i + 1}</td><td><span class="titik ${x.online ? 'on' : ''}" title="${x.lewatSheet ? 'Lewat portal cadangan: status diperbarui ±2,5 menit sekali' : ''}"></span><b>${teks(x.nama)}</b><br><span class="ket">${teks(x.nisn)}${x.lewatSheet && x.status === 'In Progress' ? ' · portal cadangan' : ''}</span></td>
-    <td>${teks(x.kelas)}</td><td>${x.ruang ? '<b>' + teks(x.ruang) + '</b>' + (x.meja ? ' <span class="ket">· ' + teks(x.meja) + '</span>' : '') : '<span class="ket">—</span>'}</td><td>${badge(x.status)}${x.status === 'In Progress' ? '<br><span class="ket">' + (x.subtes ? 'subtes ' + teks(x.subtes) + ' · ' : '') + 'sisa ' + mm(x.sisaDetik) + '</span>' : ''}</td>
+    <td>${teks(x.kelas)}</td><td>${x.ruang ? '<b>' + teks(x.ruang) + '</b>' + (x.meja ? ' <span class="ket">· ' + teks(x.meja) + '</span>' : '') : '<span class="ket">—</span>'}</td><td class="ket">${(function () { const tetap = x.perangkatTetap || '', det = (x.perangkat && x.perangkat.utama) || ''; if (tetap && det && tetap.toLowerCase() !== det.toLowerCase()) return '<b>' + teks(tetap) + '</b><br><span style="color:#B4302B" title="Perangkat yang terdeteksi berbeda dari yang ditetapkan">⚠ terdeteksi: ' + teks(det) + '</span>'; return teks(tetap || det || '—'); })()}</td><td>${badge(x.status)}${x.status === 'In Progress' ? '<br><span class="ket">' + (x.subtes ? 'subtes ' + teks(x.subtes) + ' · ' : '') + 'sisa ' + mm(x.sisaDetik) + '</span>' : ''}</td>
     <td>${x.dijawab}/${d.jumlahSoal}</td><td>${x.cp}</td><td>${x.tab}</td><td>${x.mt}</td>
     <td><b style="color:${x.total ? 'var(--salah)' : 'inherit'}">${x.total}</b>${d.maks ? '/' + d.maks : ''}</td>
     <td>${x.risiko ? tandaRisiko(x.risiko) : '—'}</td>
@@ -1628,7 +1619,7 @@ async function muatPantau(diam) {
     <td style="white-space:nowrap">${x.status === 'Terminated' ? `<button class="tombol kecil" data-buka="${x.session_id}" data-nama="${teks(x.nama)}">Buka kunci</button>` : ''}
       ${d.adaEsai && x.status !== 'In Progress' ? `<button class="tombol netral kecil" data-esai="${x.session_id}">Nilai esai/speaking</button>` : ''}
       ${x.status !== 'In Progress' ? `<button class="tombol netral kecil" data-rapor="${x.session_id}">Rapor</button>` : ''}</td></tr>`).join('') ||
-    '<tr><td colspan="14" class="ket">Belum ada siswa yang masuk.</td></tr>';
+    '<tr><td colspan="15" class="ket">Belum ada siswa yang masuk.</td></tr>';
   isiKelasPantau(); saringPantau();
 }
 $('pUjian').onchange = () => { aturTombolValidasi(); muatPantau().catch(e => kabar(e.message)); };
@@ -6887,14 +6878,16 @@ function gambarRadar() {
       const p = s.pk;
       const kotaArr = (p.lokasi && p.lokasi.map(x => x.kota).filter(Boolean)) || [];
       const kotaTxt = kotaArr.length ? ' · ' + Array.from(new Set(kotaArr)).join(' / ') : '';
+      const devArr = (p.lokasi && p.lokasi.map(x => x.perangkat).filter(Boolean)) || [];
+      const devTxt = devArr.length ? ' · 📱 ' + Array.from(new Set(devArr)).join(' / ') : (p.utama ? ' · 📱 ' + p.utama : '');
       if (p.blokir) {
         // perangkat KEDUA aktif BERSAMAAN → diblokir: indikasi joki (sinyal andal, tak bergantung lokasi)
         const antar = (p.jarak != null) ? ' · antar-perangkat ' + p.jarak + ' km' : '';
         const jrkSek = (p.jauh && p.jauhSekolah != null) ? ' · ⚠ ' + (p.jauhSekolah < 1 ? Math.round(p.jauhSekolah * 1000) + ' m' : p.jauhSekolah + ' km') + ' dari sekolah' : '';
-        sig.push(`<span class="sig" style="background:#3B0A0A;border-color:#7F1D1D;color:#FCA5A5">🚨 perangkat kedua bersamaan · diblokir ${p.blokir}×${antar}${jrkSek}${kotaTxt} (indikasi joki)</span>`);
+        sig.push(`<span class="sig" style="background:#3B0A0A;border-color:#7F1D1D;color:#FCA5A5">🚨 perangkat kedua bersamaan · diblokir ${p.blokir}×${antar}${jrkSek}${kotaTxt}${devTxt} (indikasi joki)</span>`);
       } else {
         // beberapa perangkat terekam tapi TIDAK bersamaan → kemungkinan pindah perangkat yang sah (mis. tablet rusak)
-        sig.push(`<span class="sig" style="background:#2A2410;border-color:#6B5A1E;color:#E8D9A6">ℹ ${p.jumlah} perangkat (kemungkinan pindah perangkat)${kotaTxt}</span>`);
+        sig.push(`<span class="sig" style="background:#2A2410;border-color:#6B5A1E;color:#E8D9A6">ℹ ${p.jumlah} perangkat (kemungkinan pindah perangkat)${kotaTxt}${devTxt}</span>`);
       }
     }
     if ((s.mt || 0) > 0) sig.push(`<span class="sig jendela">🪟 Jendela berbagi / layar terbagi <b>${s.mt}</b></span>`);
@@ -8267,4 +8260,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 870297 -->
+<!-- AKHIR BERKAS Guru · 870380 -->
