@@ -427,6 +427,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
     <button data-t="siswa">Siswa</button>
     <button data-t="absen">✔️ Kehadiran</button>
     <button data-t="pantau">Pemantauan</button>
+    <button data-t="susulan">📝 Susulan</button>
     <button data-t="monitor" id="tabMonitor">🛰 Monitor Ujian</button>
     <button data-t="guru" class="sembunyi" id="tabGuru">Guru<span class="lencana-angka sembunyi" id="angkaTunggu">0</span></button>
     <button data-t="rekap">Rekap Nilai</button>
@@ -705,6 +706,23 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
         <h3 style="margin:0 0 6px;font-size:15px">Rekap kehadiran per ruang</h3>
         <div class="gulir"><table id="tabelAbsenRekap"><thead><tr><th>Ruang</th><th>Total</th><th>Hadir</th><th>Belum</th></tr></thead><tbody></tbody></table></div>
       </div>
+    </div>
+
+    <!-- ---- UJIAN SUSULAN ---- -->
+    <div id="tSusulan" class="sembunyi">
+      <div class="kartu blok">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+          <h3 style="margin:0">📝 Ujian Susulan — rekap siswa belum ujian</h3>
+          <span class="aksi" style="margin:0">
+            <button class="tombol netral kecil" id="suMuat">↻ Muat ulang</button>
+            <button class="tombol kecil" id="suEkspor">⬇ Ekspor Excel (terverifikasi)</button>
+            <button class="tombol netral kecil" id="suTemplate">⬇ Template kosong</button>
+          </span>
+        </div>
+        <p class="ket">Otomatis mendaftar siswa yang <b>belum menyelesaikan</b> ujian yang jadwalnya sudah berakhir, dikelompokkan per mapel. <b>Guru mapel</b> mencentang siswa yang benar perlu susulan & mengisi alasan; hanya yang <b>terverifikasi</b> yang masuk ke ekspor Excel. Guru hanya melihat mapel yang diampu; admin melihat semua.</p>
+        <div class="angka" id="suAngka"></div>
+      </div>
+      <div id="suIsi"></div>
     </div>
 
     <!-- ---- GURU (ADMIN) ---- -->
@@ -1156,14 +1174,14 @@ async function bukaDasbor(d) {
     pilihTab('wali');
     return;
   }
-  document.querySelectorAll('#tabs button').forEach(b => { if (['ujian', 'buat', 'soal', 'bank', 'siswa', 'absen', 'pantau', 'monitor', 'rekap', 'akun'].indexOf(b.dataset.t) >= 0) b.classList.remove('sembunyi'); });
+  document.querySelectorAll('#tabs button').forEach(b => { if (['ujian', 'buat', 'soal', 'bank', 'siswa', 'absen', 'pantau', 'susulan', 'monitor', 'rekap', 'akun'].indexOf(b.dataset.t) >= 0) b.classList.remove('sembunyi'); });
   const cek = await api('guruCek');
   $('angkaTunggu').textContent = cek.menunggu; $('angkaTunggu').classList.toggle('sembunyi', !cek.menunggu);
   await muatUjian();
 }
 
 /* ------------------------------ TAB ------------------------------ */
-const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
+const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', susulan: 'tSusulan', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
 // Pisahkan tempat: "Jadwal Ujian" = daftar jadwal fix (link, jadwal harian, daftar ujian); "Buat Jadwal" = form pembuatan.
 (function () { const b = $('tBuat'), f = $('kartuBuatJadwal'); if (b && f && f.parentNode !== b) b.appendChild(f); })();
 $('tabs').onclick = e => {
@@ -1179,6 +1197,7 @@ function pilihTab(t) {
   if (t === 'soal') muatSoal().catch(e => pesan('sPesan', e.message));
   if (t === 'siswa') muatSiswa().catch(e => pesan('siPesan', e.message));
   if (t === 'absen') bukaAbsen().catch(e => kabar(e.message));
+  if (t === 'susulan') bukaSusulan().catch(e => kabar(e.message));
   if (t === 'pantau') { muatUjian().catch(() => { }).then(() => muatPantau()).catch(e => kabar(e.message)); jadwalPantau(); jadwalRingkas(); }   // daftar ujian ikut diperbarui
   if (t === 'guru') muatGuru().catch(e => pesan('gPesan', e.message));
   if (t === 'rekap') { siapkanRekap(); siapkanRekap531(); siapkanRekapSesi(); }
@@ -1186,6 +1205,95 @@ function pilihTab(t) {
   if (t === 'monitor') bukaMonitor();
   if (t === 'bank') bukaBank();
   if (t === 'tryout' && window.bukaTryout) window.bukaTryout();
+}
+
+/* ------------------------------ UJIAN SUSULAN ------------------------------ */
+let SUSULAN = { mapel: [], rekap: { belum: 0 } };
+async function bukaSusulan() {
+  if (!$('suMuat')._pasang) {
+    $('suMuat')._pasang = 1;
+    $('suMuat').onclick = () => muatSusulan().catch(e => kabar(e.message));
+    $('suEkspor').onclick = () => eksporSusulan().catch(e => kabar(e.message));
+    $('suTemplate').onclick = () => unduhTemplateSusulan().catch(e => kabar(e.message));
+  }
+  await muatSusulan();
+}
+function suHitungAngka() {
+  const verif = SUSULAN.mapel.reduce((a, g) => a + g.verif, 0);
+  $('suAngka').innerHTML = abKotak('Mapel', SUSULAN.mapel.length) + abKotak('Belum ujian', SUSULAN.rekap.belum, SUSULAN.rekap.belum ? '#B4302B' : '') + abKotak('Terverifikasi', verif, '#15803D');
+}
+async function muatSusulan() {
+  SUSULAN = await api('cbtSusulan', { op: 'rekap' });
+  suHitungAngka();
+  gambarSusulan();
+}
+function suAlasanInput(mapel, nisn) { return $('suIsi').querySelector('.suAlasan[data-m="' + CSS.escape(mapel) + '"][data-n="' + CSS.escape(nisn) + '"]'); }
+function gambarSusulan() {
+  const host = $('suIsi');
+  if (SUSULAN.mapelKosong) { host.innerHTML = '<div class="kartu blok"><p class="ket" style="margin:0">Akun Anda belum diisi <b>mata pelajaran yang diampu</b>. Hubungi admin untuk mengisinya agar daftar susulan mapel Anda muncul.</p></div>'; return; }
+  if (!SUSULAN.mapel.length) { host.innerHTML = '<div class="kartu blok"><p class="ket" style="margin:0">Tidak ada siswa yang belum ujian — atau belum ada ujian yang jadwalnya berakhir pada mapel Anda. 🎉</p></div>'; return; }
+  host.innerHTML = SUSULAN.mapel.map((g, gi) => `
+    <div class="kartu blok">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+        <h3 style="margin:0;font-size:15px">${teks(g.mapel)} <span class="ket" id="suHdr${gi}">· ${g.verif}/${g.jumlah} terverifikasi</span></h3>
+        <span class="aksi" style="margin:0"><button class="tombol kecil" data-su-all="${gi}">✔️ Verifikasi semua</button><button class="tombol netral kecil" data-su-none="${gi}">↺ Batal semua</button></span>
+      </div>
+      <div class="ket" style="margin:2px 0 8px">Ujian: ${teks(g.ujian.join(' · '))}</div>
+      <div class="gulir"><table><thead><tr><th>Kelas</th><th>NISN</th><th>Nama</th><th>Keterangan</th><th>Perlu susulan</th><th>Alasan</th></tr></thead><tbody>
+        ${g.siswa.map(s => `<tr${s.verif ? ' style="background:#ECFDF5"' : ''}>
+          <td>${teks(s.kelas)}</td><td style="white-space:nowrap">${teks(s.nisn)}</td><td>${teks(s.nama)}</td>
+          <td class="ket">${teks(s.ket)}</td>
+          <td style="text-align:center"><input type="checkbox" class="suCek" data-m="${teks(g.mapel)}" data-n="${teks(s.nisn)}" ${s.verif ? 'checked' : ''} style="width:auto;transform:scale(1.4);cursor:pointer"></td>
+          <td><input type="text" class="suAlasan" data-m="${teks(g.mapel)}" data-n="${teks(s.nisn)}" value="${teks(s.alasan)}" placeholder="opsional" style="min-width:140px"></td>
+        </tr>`).join('')}
+      </tbody></table></div>
+    </div>`).join('');
+  host.querySelectorAll('.suCek').forEach(c => c.onchange = () => suUbahVerif(c.dataset.m, c.dataset.n, c.checked, c));
+  host.querySelectorAll('.suAlasan').forEach(inp => inp.onchange = () => {
+    const c = $('suIsi').querySelector('.suCek[data-m="' + CSS.escape(inp.dataset.m) + '"][data-n="' + CSS.escape(inp.dataset.n) + '"]');
+    if (c && c.checked) api('cbtSusulan', { op: 'verif', mapel: inp.dataset.m, nisn: [inp.dataset.n], alasan: inp.value }).catch(e => kabar(e.message));
+  });
+  host.querySelectorAll('[data-su-all]').forEach(b => b.onclick = () => suVerifSemua(SUSULAN.mapel[+b.dataset.suAll], true));
+  host.querySelectorAll('[data-su-none]').forEach(b => b.onclick = () => suVerifSemua(SUSULAN.mapel[+b.dataset.suNone], false));
+}
+async function suUbahVerif(mapel, nisn, verif, cek) {
+  try {
+    const inp = suAlasanInput(mapel, nisn);
+    const body = { op: verif ? 'verif' : 'batal', mapel: mapel, nisn: [nisn] };
+    if (inp) body.alasan = inp.value;
+    await api('cbtSusulan', body);
+    const g = SUSULAN.mapel.filter(x => x.mapel === mapel)[0];
+    if (g) { const s = g.siswa.filter(x => x.nisn === nisn)[0]; if (s) s.verif = verif; g.verif = g.siswa.filter(x => x.verif).length; const gi = SUSULAN.mapel.indexOf(g); const hdr = $('suHdr' + gi); if (hdr) hdr.textContent = '· ' + g.verif + '/' + g.jumlah + ' terverifikasi'; }
+    if (cek) { const tr = cek.closest('tr'); if (tr) tr.style.background = verif ? '#ECFDF5' : ''; }
+    suHitungAngka();
+  } catch (e) { if (cek) cek.checked = !verif; kabar(e.message); }
+}
+async function suVerifSemua(g, verif) {
+  if (!g) return;
+  const nisn = g.siswa.map(s => s.nisn);
+  if (!confirm((verif ? 'Verifikasi' : 'Batalkan centang') + ' ' + nisn.length + ' siswa di mapel ' + g.mapel + '?')) return;
+  try { await api('cbtSusulan', { op: verif ? 'verif' : 'batal', mapel: g.mapel, nisn: nisn }); await muatSusulan(); } catch (e) { kabar(e.message); }
+}
+function suBukuExcel(baris, nama, contoh) {
+  const X = window.XLSX, head = ['NIS', 'NISN', 'NAMA', 'KELAS', 'MAPEL', 'ALASAN'];
+  const aoa = [head].concat(baris.map(b => head.map(h => b[h] || '')));
+  const ws = X.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 13 }, { wch: 13 }, { wch: 26 }, { wch: 8 }, { wch: 30 }, { wch: 24 }];
+  ws['!autofilter'] = { ref: 'A1:F' + Math.max(2, aoa.length) };
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'SUSULAN');
+  if (contoh) { const p = X.utils.aoa_to_sheet([['PETUNJUK PENGISIAN — PESERTA UJIAN SUSULAN'], ['• Satu baris = satu siswa. Isi NIS atau NISN; MAPEL dipisah koma, atau tulis SEMUA.'], ['• ALASAN boleh dikosongkan.']]); X.utils.book_append_sheet(wb, p, 'PETUNJUK'); }
+  unduhBlob(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama);
+}
+async function eksporSusulan() {
+  const d = await api('cbtSusulan', { op: 'ekspor' });
+  if (!d.baris.length) return kabar('Belum ada siswa terverifikasi untuk diekspor. Centang dulu siswa yang perlu susulan.');
+  await muatPustaka('xlsx', () => !!window.XLSX);
+  suBukuExcel(d.baris, 'Peserta_Ujian_Susulan.xlsx', false);
+  kabar(d.baris.length + ' siswa diekspor ke Excel.');
+}
+async function unduhTemplateSusulan() {
+  await muatPustaka('xlsx', () => !!window.XLSX);
+  suBukuExcel([{ NIS: '262710003', NISN: '', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.1', MAPEL: 'Matematika, Fisika', ALASAN: 'Sakit' }], 'Template_Ujian_Susulan.xlsx', true);
 }
 
 /* ------------------------------ KEHADIRAN (ABSENSI PENGAWAS) ------------------------------ */
@@ -8260,4 +8368,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 870380 -->
+<!-- AKHIR BERKAS Guru · 878218 -->
