@@ -6702,6 +6702,7 @@ function bukaRadar() {
     <div class="s tinggi"><b id="rdTinggi">0</b><span>Risiko tinggi</span></div>
     <div class="s hati"><b id="rdHati">0</b><span>Perlu perhatian</span></div>
     <div class="s jendela"><b id="rdJendela">0</b><span>Sinyal jendela berbagi</span></div>
+    <div class="s tinggi"><b id="rdDevice">0</b><span>Perangkat ganda (joki?)</span></div>
     <div class="s"><b id="rdSS">0</b><span>Tangkapan layar</span></div>
     <div class="s aman"><b id="rdAman">0</b><span>Aman (tak tampil)</span></div>
   </div>
@@ -6741,12 +6742,13 @@ function gambarRadar() {
   if (!document.getElementById('radarWall') || !MON.d) return;
   const S = MON.d.sesi || [], U = MON.d.ujian || [];
   const aktif = S.filter(s => s.st === 'In Progress');
-  const risky = S.filter(s => (s.mt || 0) > 0 || (s.ss || 0) > 0 || (s.tab || 0) > 0 || (s.cp || 0) > 0 || s.lv === 'Tinggi' || s.lv === 'Perlu perhatian')
-    .sort((a, b) => (b.r || 0) - (a.r || 0) || (b.mt || 0) - (a.mt || 0) || (b.tot || 0) - (a.tot || 0));
+  const risky = S.filter(s => s.pk || (s.mt || 0) > 0 || (s.ss || 0) > 0 || (s.tab || 0) > 0 || (s.cp || 0) > 0 || s.lv === 'Tinggi' || s.lv === 'Perlu perhatian')
+    .sort((a, b) => ((b.pk ? 1 : 0) - (a.pk ? 1 : 0)) || (b.r || 0) - (a.r || 0) || (b.mt || 0) - (a.mt || 0) || (b.tot || 0) - (a.tot || 0));
   const jml = k => S.reduce((a, s) => a + (Number(s[k]) || 0), 0);
   document.getElementById('rdTinggi').textContent = S.filter(s => s.lv === 'Tinggi').length;
   document.getElementById('rdHati').textContent = S.filter(s => s.lv === 'Perlu perhatian').length;
   document.getElementById('rdJendela').textContent = jml('mt');
+  const dvEl = document.getElementById('rdDevice'); if (dvEl) dvEl.textContent = S.filter(s => s.pk).length;
   document.getElementById('rdSS').textContent = jml('ss');
   document.getElementById('rdAman').textContent = S.filter(s => s.lv === 'Aman').length;
   const sel = document.getElementById('rdExam');
@@ -6763,6 +6765,7 @@ function gambarRadar() {
   L.innerHTML = `<table><thead><tr><th>Risiko</th><th>Siswa</th><th>Ruang / meja</th><th>Sinyal terdeteksi</th><th>Kejadian terakhir</th></tr></thead><tbody>
     ${risky.map(s => {
     const sig = [];
+    if (s.pk) { const p = s.pk; const jrkSek = (p.jauhSekolah != null) ? (p.jauhSekolah < 1 ? Math.round(p.jauhSekolah * 1000) + ' m' : p.jauhSekolah + ' km') : ''; sig.push(`<span class="sig" style="background:#3B0A0A;border-color:#7F1D1D;color:#FCA5A5">🚨 ${p.jumlah} perangkat${p.blokir ? ' · ' + p.blokir + '× diblokir' : ''}${p.jarak != null ? ' · antar-perangkat ' + p.jarak + ' km' : ''}${jrkSek ? ' · ' + (p.jauh ? '⚠ ' : '') + jrkSek + ' dari sekolah' : ''}${(p.lokasi && p.lokasi.map(x => x.kota).filter(Boolean).length) ? ' · ' + p.lokasi.map(x => x.kota).filter(Boolean).join(' / ') : ''} (indikasi joki)</span>`); }
     if ((s.mt || 0) > 0) sig.push(`<span class="sig jendela">🪟 Jendela berbagi / layar terbagi <b>${s.mt}</b></span>`);
     if ((s.ss || 0) > 0) sig.push(`<span class="sig ss">📸 Tangkapan layar <b>${s.ss}</b></span>`);
     if ((s.tab || 0) > 0) sig.push(`<span class="sig tab">↔ Keluar tab/aplikasi <b>${s.tab}</b></span>`);
@@ -8133,4 +8136,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 860665 -->
+<!-- AKHIR BERKAS Guru · 861200 -->
