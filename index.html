@@ -428,6 +428,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
     <button data-t="absen">✔️ Kehadiran</button>
     <button data-t="pantau">Pemantauan</button>
     <button data-t="susulan">📝 Susulan</button>
+    <button data-t="remedial">📘 Remedial</button>
     <button data-t="monitor" id="tabMonitor">🛰 Monitor Ujian</button>
     <button data-t="guru" class="sembunyi" id="tabGuru">Guru<span class="lencana-angka sembunyi" id="angkaTunggu">0</span></button>
     <button data-t="rekap">Rekap Nilai</button>
@@ -685,7 +686,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <h3 style="margin:0">✔️ Kehadiran peserta — absensi pengawas</h3>
           <span id="abWajib"></span>
         </div>
-        <p class="ket">Pengawas memilih <b>ruang yang sudah fix</b>, lalu tinggal <b>mencentang</b> siswa yang <b>hadir dan ikut ujian</b> — centang langsung berlaku, <b>tanpa terikat tanggal/waktu</b>. Siswa yang belum dicentang tidak bisa masuk portal ujian dan harus lapor dulu ke pengawas. Token ujian tetap seperti biasa. Gunakan <b>Reset</b> untuk memulai sesi/hari baru.</p>
+        <p class="ket">Pengawas memilih <b>ruang yang sudah fix</b>, lalu tinggal <b>mencentang</b> siswa yang <b>hadir dan ikut ujian</b> — centang langsung berlaku & tersimpan otomatis. Kehadiran <b>otomatis reset tiap tanggal</b> (hari ujian baru = semua belum hadir lagi). Untuk <b>sesi/sitting baru di hari yang sama</b>, tekan <b>♻ Reset sesi</b>. Siswa yang belum dicentang tidak bisa masuk portal ujian dan harus lapor dulu ke pengawas.</p>
         <div class="grid-form" style="align-items:end">
           <div><label>Ruang</label><select id="abRuang"></select></div>
           <div><label>Cari nama / NISN</label><input type="text" id="abCari" placeholder="ketik untuk menyaring"></div>
@@ -715,7 +716,8 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <h3 style="margin:0">📝 Ujian Susulan — rekap siswa belum ujian</h3>
           <span class="aksi" style="margin:0">
             <button class="tombol netral kecil" id="suMuat">↻ Muat ulang</button>
-            <button class="tombol kecil" id="suEkspor">⬇ Ekspor Excel (terverifikasi)</button>
+            <button class="tombol kecil" id="suEkspor">⬇ Excel</button>
+            <button class="tombol kecil" id="suEksporJson">⬇ JSON</button>
             <button class="tombol netral kecil" id="suTemplate">⬇ Template kosong</button>
           </span>
         </div>
@@ -723,6 +725,23 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
         <div class="angka" id="suAngka"></div>
       </div>
       <div id="suIsi"></div>
+    </div>
+
+    <!-- ---- REMEDIAL ---- -->
+    <div id="tRemedial" class="sembunyi">
+      <div class="kartu blok">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+          <h3 style="margin:0">📘 Remedial — rekap siswa di bawah KKM</h3>
+          <span class="aksi" style="margin:0">
+            <button class="tombol netral kecil" id="reMuat">↻ Muat ulang</button>
+            <button class="tombol kecil" id="reEkspor">⬇ Excel</button>
+            <button class="tombol kecil" id="reEksporJson">⬇ JSON</button>
+          </span>
+        </div>
+        <p class="ket">Otomatis mendaftar siswa yang <b>nilainya di bawah KKM</b> pada ujian bernilai-angka yang sudah dinilai, <b>diurutkan dari nilai terendah</b>, dikelompokkan per mapel. <b>Guru mapel</b> mengonfirmasi siswa yang masuk remedial & mengisi alasan; hanya yang <b>terkonfirmasi</b> yang masuk ke ekspor Excel. Guru hanya melihat mapel yang diampu; admin melihat semua.</p>
+        <div class="angka" id="reAngka"></div>
+      </div>
+      <div id="reIsi"></div>
     </div>
 
     <!-- ---- GURU (ADMIN) ---- -->
@@ -1174,14 +1193,14 @@ async function bukaDasbor(d) {
     pilihTab('wali');
     return;
   }
-  document.querySelectorAll('#tabs button').forEach(b => { if (['ujian', 'buat', 'soal', 'bank', 'siswa', 'absen', 'pantau', 'susulan', 'monitor', 'rekap', 'akun'].indexOf(b.dataset.t) >= 0) b.classList.remove('sembunyi'); });
+  document.querySelectorAll('#tabs button').forEach(b => { if (['ujian', 'buat', 'soal', 'bank', 'siswa', 'absen', 'pantau', 'susulan', 'remedial', 'monitor', 'rekap', 'akun'].indexOf(b.dataset.t) >= 0) b.classList.remove('sembunyi'); });
   const cek = await api('guruCek');
   $('angkaTunggu').textContent = cek.menunggu; $('angkaTunggu').classList.toggle('sembunyi', !cek.menunggu);
   await muatUjian();
 }
 
 /* ------------------------------ TAB ------------------------------ */
-const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', susulan: 'tSusulan', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
+const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', susulan: 'tSusulan', remedial: 'tRemedial', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
 // Pisahkan tempat: "Jadwal Ujian" = daftar jadwal fix (link, jadwal harian, daftar ujian); "Buat Jadwal" = form pembuatan.
 (function () { const b = $('tBuat'), f = $('kartuBuatJadwal'); if (b && f && f.parentNode !== b) b.appendChild(f); })();
 $('tabs').onclick = e => {
@@ -1198,6 +1217,7 @@ function pilihTab(t) {
   if (t === 'siswa') muatSiswa().catch(e => pesan('siPesan', e.message));
   if (t === 'absen') bukaAbsen().catch(e => kabar(e.message));
   if (t === 'susulan') bukaSusulan().catch(e => kabar(e.message));
+  if (t === 'remedial') bukaRemedial().catch(e => kabar(e.message));
   if (t === 'pantau') { muatUjian().catch(() => { }).then(() => muatPantau()).catch(e => kabar(e.message)); jadwalPantau(); jadwalRingkas(); }   // daftar ujian ikut diperbarui
   if (t === 'guru') muatGuru().catch(e => pesan('gPesan', e.message));
   if (t === 'rekap') { siapkanRekap(); siapkanRekap531(); siapkanRekapSesi(); }
@@ -1207,13 +1227,89 @@ function pilihTab(t) {
   if (t === 'tryout' && window.bukaTryout) window.bukaTryout();
 }
 
+/* ------------------------------ REMEDIAL ------------------------------ */
+let REMEDIAL = { mapel: [], rekap: { bawahKkm: 0 } };
+async function bukaRemedial() {
+  if (!$('reMuat')._pasang) {
+    $('reMuat')._pasang = 1;
+    $('reMuat').onclick = () => muatRemedial().catch(e => kabar(e.message));
+    $('reEkspor').onclick = () => eksporRemedial('xlsx').catch(e => kabar(e.message));
+    $('reEksporJson').onclick = () => eksporRemedial('json').catch(e => kabar(e.message));
+  }
+  await muatRemedial();
+}
+function reHitungAngka() {
+  const verif = REMEDIAL.mapel.reduce((a, g) => a + g.verif, 0);
+  $('reAngka').innerHTML = abKotak('Mapel', REMEDIAL.mapel.length) + abKotak('Di bawah KKM', REMEDIAL.rekap.bawahKkm, REMEDIAL.rekap.bawahKkm ? '#B4302B' : '') + abKotak('Terkonfirmasi', verif, '#15803D');
+}
+async function muatRemedial() {
+  REMEDIAL = await api('cbtRemedial', { op: 'rekap' });
+  reHitungAngka();
+  gambarRemedial();
+}
+function reAlasanInput(mapel, nisn) { return $('reIsi').querySelector('.reAlasan[data-m="' + CSS.escape(mapel) + '"][data-n="' + CSS.escape(nisn) + '"]'); }
+function gambarRemedial() {
+  const host = $('reIsi');
+  if (REMEDIAL.mapelKosong) { host.innerHTML = '<div class="kartu blok"><p class="ket" style="margin:0">Akun Anda belum diisi <b>mata pelajaran yang diampu</b>. Hubungi admin untuk mengisinya agar daftar remedial mapel Anda muncul.</p></div>'; return; }
+  if (!REMEDIAL.mapel.length) { host.innerHTML = '<div class="kartu blok"><p class="ket" style="margin:0">Tidak ada siswa di bawah KKM — atau belum ada ujian bernilai-angka ber-KKM yang dinilai pada mapel Anda. 🎉</p></div>'; return; }
+  host.innerHTML = REMEDIAL.mapel.map((g, gi) => `
+    <div class="kartu blok">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+        <h3 style="margin:0;font-size:15px">📘 ${teks(g.mapel)} <span class="ket" id="reHdr${gi}">· ${g.verif}/${g.jumlah} terkonfirmasi</span></h3>
+        <span class="aksi" style="margin:0"><button class="tombol kecil" data-re-all="${gi}">✔️ Konfirmasi semua</button><button class="tombol netral kecil" data-re-none="${gi}">↺ Batal semua</button></span>
+      </div>
+      <div class="ket" style="margin:2px 0 8px">Ujian: ${teks(g.ujian.join(' · '))}</div>
+      <div class="gulir"><table><thead><tr><th>Kelas</th><th>NISN</th><th>Nama</th><th>Nilai</th><th>KKM</th><th>Konfirmasi Remedial</th><th>Alasan</th></tr></thead><tbody>
+        ${g.siswa.map(s => `<tr${s.verif ? ' style="background:#ECFDF5"' : ''}>
+          <td>${teks(s.kelas)}</td><td style="white-space:nowrap">${teks(s.nisn)}</td><td>${teks(s.nama)}</td>
+          <td style="text-align:center;font-weight:800;color:#B4302B">${s.nilai}</td><td style="text-align:center" class="ket">${s.kkm}</td>
+          <td style="text-align:center"><input type="checkbox" class="reCek" data-m="${teks(g.mapel)}" data-n="${teks(s.nisn)}" data-nilai="${s.nilai}" data-kkm="${s.kkm}" ${s.verif ? 'checked' : ''} style="width:auto;transform:scale(1.4);cursor:pointer"></td>
+          <td><input type="text" class="reAlasan" data-m="${teks(g.mapel)}" data-n="${teks(s.nisn)}" value="${teks(s.alasan)}" placeholder="opsional" style="min-width:140px"></td>
+        </tr>`).join('')}
+      </tbody></table></div>
+    </div>`).join('');
+  host.querySelectorAll('.reCek').forEach(c => c.onchange = () => reUbahVerif(c.dataset.m, c.dataset.n, c.checked, c, c.dataset.nilai, c.dataset.kkm));
+  host.querySelectorAll('.reAlasan').forEach(inp => inp.onchange = () => {
+    const c = $('reIsi').querySelector('.reCek[data-m="' + CSS.escape(inp.dataset.m) + '"][data-n="' + CSS.escape(inp.dataset.n) + '"]');
+    if (c && c.checked) api('cbtRemedial', { op: 'verif', mapel: inp.dataset.m, nisn: [inp.dataset.n], alasan: inp.value, nilai: Number(c.dataset.nilai), kkm: Number(c.dataset.kkm) }).catch(e => kabar(e.message));
+  });
+  host.querySelectorAll('[data-re-all]').forEach(b => b.onclick = () => reVerifSemua(REMEDIAL.mapel[+b.dataset.reAll], true));
+  host.querySelectorAll('[data-re-none]').forEach(b => b.onclick = () => reVerifSemua(REMEDIAL.mapel[+b.dataset.reNone], false));
+}
+async function reUbahVerif(mapel, nisn, verif, cek, nilai, kkm) {
+  try {
+    const inp = reAlasanInput(mapel, nisn);
+    const body = { op: verif ? 'verif' : 'batal', mapel: mapel, nisn: [nisn], nilai: Number(nilai), kkm: Number(kkm) };
+    if (inp) body.alasan = inp.value;
+    await api('cbtRemedial', body);
+    const g = REMEDIAL.mapel.filter(x => x.mapel === mapel)[0];
+    if (g) { const s = g.siswa.filter(x => x.nisn === nisn)[0]; if (s) s.verif = verif; g.verif = g.siswa.filter(x => x.verif).length; const gi = REMEDIAL.mapel.indexOf(g); const hdr = $('reHdr' + gi); if (hdr) hdr.textContent = '· ' + g.verif + '/' + g.jumlah + ' terkonfirmasi'; }
+    if (cek) { const tr = cek.closest('tr'); if (tr) tr.style.background = verif ? '#ECFDF5' : ''; }
+    reHitungAngka();
+  } catch (e) { if (cek) cek.checked = !verif; kabar(e.message); }
+}
+async function reVerifSemua(g, verif) {
+  if (!g) return;
+  const nisn = g.siswa.map(s => s.nisn);
+  if (!confirm((verif ? 'Konfirmasi' : 'Batalkan') + ' ' + nisn.length + ' siswa remedial di mapel ' + g.mapel + '?')) return;
+  try { await api('cbtRemedial', { op: verif ? 'verif' : 'batal', mapel: g.mapel, nisn: nisn }); await muatRemedial(); } catch (e) { kabar(e.message); }
+}
+async function eksporRemedial(fmt) {
+  const d = await api('cbtRemedial', { op: 'ekspor' });
+  if (!d.baris.length) return kabar('Belum ada siswa terkonfirmasi untuk diekspor. Konfirmasi dulu siswa yang masuk remedial.');
+  const rows = barisUnified(d, 'REMEDIAL');
+  if (fmt === 'json') { unduhJsonPeserta(rows, 'REMEDIAL', 'Peserta_Remedial.json'); return kabar(rows.length + ' siswa remedial diekspor (JSON).'); }
+  await muatPustaka('xlsx', () => !!window.XLSX); unduhExcelPeserta(rows, 'Peserta_Remedial.xlsx'); kabar(rows.length + ' siswa remedial diekspor (Excel).');
+}
+
 /* ------------------------------ UJIAN SUSULAN ------------------------------ */
 let SUSULAN = { mapel: [], rekap: { belum: 0 } };
 async function bukaSusulan() {
   if (!$('suMuat')._pasang) {
     $('suMuat')._pasang = 1;
     $('suMuat').onclick = () => muatSusulan().catch(e => kabar(e.message));
-    $('suEkspor').onclick = () => eksporSusulan().catch(e => kabar(e.message));
+    $('suEkspor').onclick = () => eksporSusulan('xlsx').catch(e => kabar(e.message));
+    $('suEksporJson').onclick = () => eksporSusulan('json').catch(e => kabar(e.message));
     $('suTemplate').onclick = () => unduhTemplateSusulan().catch(e => kabar(e.message));
   }
   await muatSusulan();
@@ -1235,11 +1331,11 @@ function gambarSusulan() {
   host.innerHTML = SUSULAN.mapel.map((g, gi) => `
     <div class="kartu blok">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-        <h3 style="margin:0;font-size:15px">${teks(g.mapel)} <span class="ket" id="suHdr${gi}">· ${g.verif}/${g.jumlah} terverifikasi</span></h3>
+        <h3 style="margin:0;font-size:15px">📚 ${teks(g.mapel)} <span class="ket" id="suHdr${gi}">· ${g.verif}/${g.jumlah} terkonfirmasi</span></h3>
         <span class="aksi" style="margin:0"><button class="tombol kecil" data-su-all="${gi}">✔️ Verifikasi semua</button><button class="tombol netral kecil" data-su-none="${gi}">↺ Batal semua</button></span>
       </div>
       <div class="ket" style="margin:2px 0 8px">Ujian: ${teks(g.ujian.join(' · '))}</div>
-      <div class="gulir"><table><thead><tr><th>Kelas</th><th>NISN</th><th>Nama</th><th>Keterangan</th><th>Perlu susulan</th><th>Alasan</th></tr></thead><tbody>
+      <div class="gulir"><table><thead><tr><th>Kelas</th><th>NISN</th><th>Nama</th><th>Keterangan</th><th>Konfirmasi Susulan</th><th>Alasan</th></tr></thead><tbody>
         ${g.siswa.map(s => `<tr${s.verif ? ' style="background:#ECFDF5"' : ''}>
           <td>${teks(s.kelas)}</td><td style="white-space:nowrap">${teks(s.nisn)}</td><td>${teks(s.nama)}</td>
           <td class="ket">${teks(s.ket)}</td>
@@ -1263,7 +1359,7 @@ async function suUbahVerif(mapel, nisn, verif, cek) {
     if (inp) body.alasan = inp.value;
     await api('cbtSusulan', body);
     const g = SUSULAN.mapel.filter(x => x.mapel === mapel)[0];
-    if (g) { const s = g.siswa.filter(x => x.nisn === nisn)[0]; if (s) s.verif = verif; g.verif = g.siswa.filter(x => x.verif).length; const gi = SUSULAN.mapel.indexOf(g); const hdr = $('suHdr' + gi); if (hdr) hdr.textContent = '· ' + g.verif + '/' + g.jumlah + ' terverifikasi'; }
+    if (g) { const s = g.siswa.filter(x => x.nisn === nisn)[0]; if (s) s.verif = verif; g.verif = g.siswa.filter(x => x.verif).length; const gi = SUSULAN.mapel.indexOf(g); const hdr = $('suHdr' + gi); if (hdr) hdr.textContent = '· ' + g.verif + '/' + g.jumlah + ' terkonfirmasi'; }
     if (cek) { const tr = cek.closest('tr'); if (tr) tr.style.background = verif ? '#ECFDF5' : ''; }
     suHitungAngka();
   } catch (e) { if (cek) cek.checked = !verif; kabar(e.message); }
@@ -1274,26 +1370,52 @@ async function suVerifSemua(g, verif) {
   if (!confirm((verif ? 'Verifikasi' : 'Batalkan centang') + ' ' + nisn.length + ' siswa di mapel ' + g.mapel + '?')) return;
   try { await api('cbtSusulan', { op: verif ? 'verif' : 'batal', mapel: g.mapel, nisn: nisn }); await muatSusulan(); } catch (e) { kabar(e.message); }
 }
-function suBukuExcel(baris, nama, contoh) {
-  const X = window.XLSX, head = ['NIS', 'NISN', 'NAMA', 'KELAS', 'MAPEL', 'ALASAN'];
-  const aoa = [head].concat(baris.map(b => head.map(h => b[h] || '')));
+/* ---- Ekspor terpadu Susulan/Remedial: format Excel (PESERTA + PETUNJUK) & JSON (ujian-susulan-v1) ---- */
+const HEAD_PESERTA = ['NIS', 'NISN', 'NAMA', 'KELAS', 'MAPEL', 'JENIS', 'NILAI', 'ALASAN', 'DIKONFIRMASI OLEH', 'WAKTU'];
+function barisUnified(d, jenis) {
+  return d.baris.map(b => ({
+    NIS: b.NIS || '', NISN: b.NISN || '', NAMA: b.NAMA || '', KELAS: b.KELAS || '', MAPEL: b.MAPEL || '',
+    JENIS: jenis, NILAI: (b.NILAI != null && b.NILAI !== '') ? b.NILAI : '', ALASAN: b.ALASAN || '',
+    'DIKONFIRMASI OLEH': b['DIKONFIRMASI OLEH'] || '', WAKTU: b.WAKTU || ''
+  }));
+}
+function unduhExcelPeserta(rows, nama, contoh) {
+  const X = window.XLSX;
+  const aoa = [HEAD_PESERTA].concat(rows.map(r => HEAD_PESERTA.map(h => r[h] != null ? r[h] : '')));
   const ws = X.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{ wch: 13 }, { wch: 13 }, { wch: 26 }, { wch: 8 }, { wch: 30 }, { wch: 24 }];
-  ws['!autofilter'] = { ref: 'A1:F' + Math.max(2, aoa.length) };
-  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'SUSULAN');
-  if (contoh) { const p = X.utils.aoa_to_sheet([['PETUNJUK PENGISIAN — PESERTA UJIAN SUSULAN'], ['• Satu baris = satu siswa. Isi NIS atau NISN; MAPEL dipisah koma, atau tulis SEMUA.'], ['• ALASAN boleh dikosongkan.']]); X.utils.book_append_sheet(wb, p, 'PETUNJUK'); }
+  ws['!cols'] = HEAD_PESERTA.map(h => ({ wch: h === 'NAMA' ? 26 : (h === 'MAPEL' || h === 'DIKONFIRMASI OLEH' ? 24 : (h === 'ALASAN' ? 22 : (h === 'WAKTU' ? 18 : (h === 'JENIS' ? 10 : 13)))) }));
+  ws['!autofilter'] = { ref: 'A1:' + String.fromCharCode(64 + HEAD_PESERTA.length) + Math.max(2, aoa.length) };
+  const pet = X.utils.aoa_to_sheet([['PETUNJUK — PESERTA SUSULAN & REMEDIAL'],
+    ['• Satu baris = satu siswa. NIS/NISN paling tepat; bila kosong, NAMA + KELAS dipakai untuk mencocokkan.'],
+    ['• MAPEL = nama/kode/singkatan mapel; lebih dari satu dipisah koma; tulis SEMUA bila seluruh ujian.'],
+    ['• JENIS = SUSULAN atau REMEDIAL. NILAI (opsional) hanya untuk remedial. ALASAN boleh kosong.'],
+    ['• "Dikonfirmasi oleh" & "Waktu" = bukti validasi guru mapel (abaikan saat mengunggah kembali).']]);
+  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'PESERTA'); X.utils.book_append_sheet(wb, pet, 'PETUNJUK');
   unduhBlob(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama);
 }
-async function eksporSusulan() {
+function unduhJsonPeserta(rows, jenis, nama) {
+  const peserta = rows.map(function (r) {
+    const o = { nis: r.NIS || '', nisn: r.NISN || '', nama: r.NAMA || '', kelas: r.KELAS || '', mapel: String(r.MAPEL || '').split(',').map(s => s.trim()).filter(Boolean), jenis: jenis, alasan: r.ALASAN || '', dikonfirmasi_oleh: r['DIKONFIRMASI OLEH'] || '', waktu: r.WAKTU || '' };
+    if (jenis === 'REMEDIAL' && r.NILAI !== '' && r.NILAI != null) o.nilai = String(r.NILAI);
+    return o;
+  });
+  const obj = { format: 'ujian-susulan-v1', jenis: jenis, dibuat: new Date().toISOString(), peserta: peserta };
+  unduhBlob(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), nama);
+}
+async function eksporSusulan(fmt) {
   const d = await api('cbtSusulan', { op: 'ekspor' });
-  if (!d.baris.length) return kabar('Belum ada siswa terverifikasi untuk diekspor. Centang dulu siswa yang perlu susulan.');
-  await muatPustaka('xlsx', () => !!window.XLSX);
-  suBukuExcel(d.baris, 'Peserta_Ujian_Susulan.xlsx', false);
-  kabar(d.baris.length + ' siswa diekspor ke Excel.');
+  if (!d.baris.length) return kabar('Belum ada siswa terkonfirmasi untuk diekspor. Centang dulu siswa yang perlu susulan.');
+  const rows = barisUnified(d, 'SUSULAN');
+  if (fmt === 'json') { unduhJsonPeserta(rows, 'SUSULAN', 'Peserta_Susulan.json'); return kabar(rows.length + ' siswa diekspor (JSON).'); }
+  await muatPustaka('xlsx', () => !!window.XLSX); unduhExcelPeserta(rows, 'Peserta_Susulan.xlsx'); kabar(rows.length + ' siswa diekspor (Excel).');
 }
 async function unduhTemplateSusulan() {
   await muatPustaka('xlsx', () => !!window.XLSX);
-  suBukuExcel([{ NIS: '262710003', NISN: '', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.1', MAPEL: 'Matematika, Fisika', ALASAN: 'Sakit' }], 'Template_Ujian_Susulan.xlsx', true);
+  const contoh = [
+    { NIS: '262710003', NISN: '0112200161', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.1', MAPEL: 'Matematika, Fisika', JENIS: 'SUSULAN', NILAI: '', ALASAN: 'Sakit' },
+    { NIS: '262710015', NISN: '', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.2', MAPEL: 'Matematika', JENIS: 'REMEDIAL', NILAI: '62', ALASAN: 'Nilai di bawah KKM' }
+  ];
+  unduhExcelPeserta(contoh, 'Template_Susulan_Remedial.xlsx', true);
 }
 
 /* ------------------------------ KEHADIRAN (ABSENSI PENGAWAS) ------------------------------ */
@@ -1373,7 +1495,7 @@ async function muatAbsenRekap() {
 function gambarStatusWajib() {
   // Kehadiran SELALU wajib — tidak ada tombol nyalakan/matikan (menghindari celah siswa keburu masuk sebelum gerbang aktif).
   $('abWajib').innerHTML = '<span class="tanda hijau">🔒 Kehadiran WAJIB — siswa yang belum dicentang tidak bisa masuk portal ujian</span>';
-  $('abToggle').innerHTML = '<span class="ket">💾 Setiap centang <b>langsung tersimpan otomatis</b> — tanpa batas waktu, aman ditinggal. Semua siswa di ruang bisa dicentang siapa pun pengawasnya.</span>';
+  $('abToggle').innerHTML = '<span class="ket">💾 Centang <b>tersimpan otomatis</b> & <b>reset otomatis tiap tanggal</b>. Semua siswa di ruang bisa dicentang siapa pun pengawasnya.</span>';
 }
 
 /* ------------------------------ UJIAN ------------------------------ */
@@ -8439,4 +8561,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 885923 -->
+<!-- AKHIR BERKAS Guru · 895439 -->
