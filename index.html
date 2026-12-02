@@ -685,9 +685,8 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <h3 style="margin:0">✔️ Kehadiran peserta — absensi pengawas</h3>
           <span id="abWajib"></span>
         </div>
-        <p class="ket">Pengawas memilih <b>ruang yang sudah fix</b>, lalu mencentang siswa yang <b>hadir dan ikut ujian</b>. Bila gerbang dinyalakan, siswa yang <b>belum dicentang tidak bisa masuk portal ujian</b> dan harus lapor dulu ke pengawas. Token ujian tetap seperti biasa. Rekap kehadiran tersimpan otomatis per hari.</p>
+        <p class="ket">Pengawas memilih <b>ruang yang sudah fix</b>, lalu tinggal <b>mencentang</b> siswa yang <b>hadir dan ikut ujian</b> — centang langsung berlaku, <b>tanpa terikat tanggal/waktu</b>. Siswa yang belum dicentang tidak bisa masuk portal ujian dan harus lapor dulu ke pengawas. Token ujian tetap seperti biasa. Gunakan <b>Reset</b> untuk memulai sesi/hari baru.</p>
         <div class="grid-form" style="align-items:end">
-          <div><label>Tanggal</label><input type="date" id="abTgl"></div>
           <div><label>Ruang</label><select id="abRuang"></select></div>
           <div><label>Cari nama / NISN</label><input type="text" id="abCari" placeholder="ketik untuk menyaring"></div>
           <div class="aksi" style="margin:0"><button class="tombol netral" id="abMuat">Muat</button></div>
@@ -695,6 +694,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
         <div class="aksi" style="border-top:1px solid var(--garis);padding-top:12px;margin-top:4px">
           <button class="tombol kecil" id="abHadirSemua" title="Tandai HADIR semua siswa yang sedang tampil">✔️ Hadir semua (yang tampil)</button>
           <button class="tombol netral kecil" id="abBatalSemua" title="Batalkan centang semua siswa yang sedang tampil">↺ Batal semua (yang tampil)</button>
+          <button class="tombol netral kecil" id="abReset" title="Jadikan semua siswa (di ruang terpilih) BELUM hadir — untuk memulai sesi/hari baru">♻ Reset sesi</button>
           <span id="abToggle" style="margin-left:auto"></span>
         </div>
       </div>
@@ -1297,18 +1297,16 @@ async function unduhTemplateSusulan() {
 }
 
 /* ------------------------------ KEHADIRAN (ABSENSI PENGAWAS) ------------------------------ */
-let ABSEN = { tanggal: '', ruang: '', siswa: [] };
-function abTanggalHariIni() { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+let ABSEN = { ruang: '', siswa: [] };
 async function bukaAbsen() {
-  if (!$('abTgl').value) $('abTgl').value = abTanggalHariIni();
   if (!$('abMuat')._pasang) {
     $('abMuat')._pasang = 1;
     $('abMuat').onclick = () => muatAbsen().catch(e => kabar(e.message));
-    $('abTgl').onchange = () => muatAbsen().catch(e => kabar(e.message));
     $('abRuang').onchange = () => muatAbsen().catch(e => kabar(e.message));
     $('abCari').oninput = () => gambarAbsen();
     $('abHadirSemua').onclick = () => tandaiAbsenTampil('hadir');
     $('abBatalSemua').onclick = () => tandaiAbsenTampil('batal');
+    $('abReset').onclick = () => resetAbsen();
   }
   await muatAbsen();
 }
@@ -1317,16 +1315,20 @@ function abTersaring() {
   return ABSEN.siswa.filter(s => !cari || String(s.nama || '').toLowerCase().indexOf(cari) >= 0 || String(s.nisn).indexOf(cari) >= 0);
 }
 async function muatAbsen() {
-  const tgl = $('abTgl').value || abTanggalHariIni();
-  const rg = await api('cbtAbsen', { op: 'ruang', tanggal: tgl });
+  const rg = await api('cbtAbsen', { op: 'ruang' });
   const terpilih = $('abRuang').value;
   $('abRuang').innerHTML = '<option value="">— Semua ruang —</option>' + rg.ruang.map(r => `<option value="${teks(r.ruang)}">${teks(r.ruang)} (${r.jumlah})</option>`).join('');
   if (terpilih) $('abRuang').value = terpilih;
   gambarStatusWajib();
-  const d = await api('cbtAbsen', { op: 'daftar', tanggal: tgl, ruang: $('abRuang').value });
-  ABSEN = { tanggal: tgl, ruang: $('abRuang').value, siswa: d.siswa || [] };
+  const d = await api('cbtAbsen', { op: 'daftar', ruang: $('abRuang').value });
+  ABSEN = { ruang: $('abRuang').value, siswa: d.siswa || [] };
   gambarAbsen();
   await muatAbsenRekap();
+}
+async function resetAbsen() {
+  const rg = $('abRuang').value;
+  if (!confirm('Reset kehadiran ' + (rg ? 'di ' + rg : 'SEMUA ruang') + ' menjadi BELUM hadir? Pakai ini untuk memulai sesi/hari ujian baru.')) return;
+  try { const d = await api('cbtAbsen', { op: 'reset', ruang: rg }); kabar(d.pesan || 'Direset.'); await muatAbsen(); } catch (e) { kabar(e.message); }
 }
 function abKotak(label, nilai, warna) { return `<div class="s"><b${warna ? ' style="color:' + warna + '"' : ''}>${nilai}</b><span>${teks(label)}</span></div>`; }
 function gambarAbsen() {
@@ -1344,8 +1346,9 @@ function gambarAbsen() {
 }
 async function ubahHadir(nisn, hadir, cek) {
   try {
-    await api('cbtAbsen', { op: hadir ? 'hadir' : 'batal', nisn: nisn, tanggal: ABSEN.tanggal });
-    const s = ABSEN.siswa.filter(x => String(x.nisn) === String(nisn))[0]; if (s) s.hadir = hadir;
+    await api('cbtAbsen', { op: hadir ? 'hadir' : 'batal', nisn: nisn });
+    const s = ABSEN.siswa.filter(x => String(x.nisn) === String(nisn))[0];
+    if (s) { s.hadir = hadir; if (hadir) { s.oleh = (typeof USER !== 'undefined' && USER && USER.nama_lengkap) || 'Anda'; s.waktu = 'baru saja'; } else { s.oleh = ''; s.waktu = ''; } }
     gambarAbsen(); muatAbsenRekap().catch(() => { });
   } catch (e) { if (cek) cek.checked = !hadir; kabar(e.message); }
 }
@@ -1354,14 +1357,14 @@ async function tandaiAbsenTampil(op) {
   if (!nisn.length) return kabar('Tidak ada siswa untuk ditandai.');
   if (!confirm((op === 'hadir' ? 'Tandai HADIR ' : 'Batalkan centang ') + nisn.length + ' siswa yang sedang tampil?')) return;
   try {
-    await api('cbtAbsen', { op: op, nisn: nisn, tanggal: ABSEN.tanggal });
+    await api('cbtAbsen', { op: op, nisn: nisn });
     ABSEN.siswa.forEach(s => { if (nisn.indexOf(String(s.nisn)) >= 0) s.hadir = (op === 'hadir'); });
     gambarAbsen(); muatAbsenRekap().catch(() => { });
     kabar(nisn.length + ' siswa ditandai ' + (op === 'hadir' ? 'hadir' : 'belum hadir') + '.');
   } catch (e) { kabar(e.message); }
 }
 async function muatAbsenRekap() {
-  const d = await api('cbtAbsen', { op: 'rekap', tanggal: $('abTgl').value || abTanggalHariIni() });
+  const d = await api('cbtAbsen', { op: 'rekap' });
   document.querySelector('#tabelAbsenRekap tbody').innerHTML = (d.ruang || []).map(r =>
     `<tr><td>${teks(r.ruang)}</td><td style="text-align:center">${r.total}</td><td style="text-align:center;color:#15803D">${r.hadir}</td><td style="text-align:center${r.belum ? ';color:#B4302B' : ''}">${r.belum}</td></tr>`).join('')
     || '<tr><td colspan="4" class="ket" style="text-align:center">Belum ada data ruang.</td></tr>';
@@ -1370,7 +1373,7 @@ async function muatAbsenRekap() {
 function gambarStatusWajib() {
   // Kehadiran SELALU wajib — tidak ada tombol nyalakan/matikan (menghindari celah siswa keburu masuk sebelum gerbang aktif).
   $('abWajib').innerHTML = '<span class="tanda hijau">🔒 Kehadiran WAJIB — siswa yang belum dicentang tidak bisa masuk portal ujian</span>';
-  $('abToggle').innerHTML = '<span class="ket">Siswa yang belum hadir harus lapor ke pengawas untuk dicentang sebelum bisa mengerjakan.</span>';
+  $('abToggle').innerHTML = '<span class="ket">💾 Setiap centang <b>langsung tersimpan otomatis</b> — tanpa batas waktu, aman ditinggal. Semua siswa di ruang bisa dicentang siapa pun pengawasnya.</span>';
 }
 
 /* ------------------------------ UJIAN ------------------------------ */
@@ -8368,4 +8371,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 878218 -->
+<!-- AKHIR BERKAS Guru · 878495 -->
