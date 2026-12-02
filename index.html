@@ -6803,8 +6803,8 @@ async function bukaMonitorTV() {
     #tvWall .tvgrid{flex:1;display:grid;gap:10px;padding:12px 16px;overflow:hidden;grid-auto-rows:1fr}
     #tvWall .rk{background:#0F1F18;border:1px solid #21402F;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:0}
     #tvWall .rk.kunci{border-color:#B4302B;box-shadow:0 0 0 2px rgba(180,48,43,.35)}
-    #tvWall .rk h3{margin:0;font-size:15px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #tvWall .rk .tmr{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:.01em}
+    #tvWall .rk h3{margin:0;font-size:16px;font-weight:800;line-height:1.15;white-space:normal;word-break:break-word;color:#F0FBF5}
+    #tvWall .rk .tmr{font-variant-numeric:tabular-nums;font-size:28px;font-weight:800;letter-spacing:.01em}
     #tvWall .rk .tmr.hijau{color:#4ADE80}#tvWall .rk .tmr.kuning{color:#FACC15}#tvWall .rk .tmr.merah{color:#F87171}#tvWall .rk .tmr.abu{color:#6B8577;font-size:20px}
     #tvWall .rk .baris{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#B9D3C6;margin-top:auto}
     #tvWall .rk .baris b{color:#E8F2EC}
@@ -6813,6 +6813,29 @@ async function bukaMonitorTV() {
     #tvWall .rk .bar{height:6px;border-radius:99px;background:#1A3326;overflow:hidden}#tvWall .rk .bar>i{display:block;height:100%;background:#22C55E}
     #tvWall .tvticker{padding:7px 18px;background:#0E2A1E;border-top:1px solid #1C3B2E;font-size:13px;color:#CDE7DA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #tvWall .tvkosong{grid-column:1/-1;display:grid;place-items:center;color:#6B8577;font-size:16px}
+    #tvWall .rk{cursor:pointer;transition:border-color .12s,box-shadow .12s}
+    #tvWall .rk:hover{border-color:#4ADE80;box-shadow:0 0 0 2px rgba(74,222,128,.25)}
+    #tvWall .rk.adapel{border-color:#B4302B;box-shadow:0 0 0 2px rgba(180,48,43,.3)}
+    #tvWall .rk .pil.warn{background:#2A1708;border-color:#7A4A1E;color:#FDBA74;font-weight:700}
+    #tvWall .rk .klik{font-size:10.5px;color:#5E8A74;margin-top:2px}
+    #tvPop{position:fixed;inset:0;z-index:9500;background:rgba(5,12,9,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+    #tvPop .kotak{background:#0F1F18;border:1px solid #2F5E49;border-radius:14px;max-width:760px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+    #tvPop .kpl{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #1C3B2E}
+    #tvPop .kpl h3{margin:0;font-size:19px;font-weight:800;color:#F0FBF5;flex:1;word-break:break-word}
+    #tvPop .kpl .x{background:#1C3B2E;border:1px solid #2F5E49;color:#E8F2EC;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer}
+    #tvPop .kpl .rk-rk{display:flex;gap:10px;font-size:12.5px;color:#B9D3C6}
+    #tvPop .isi{overflow:auto;padding:6px 10px 12px}
+    #tvPop table{width:100%;border-collapse:collapse;font-size:13.5px}
+    #tvPop th,#tvPop td{padding:8px 10px;border-bottom:1px solid #1A3326;text-align:left;vertical-align:middle}
+    #tvPop th{position:sticky;top:0;background:#13271D;color:#9FC3AF;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+    #tvPop tr.pel td{background:rgba(180,48,43,.1)}
+    #tvPop .vp{display:inline-flex;align-items:center;gap:3px;background:#2A1708;border:1px solid #7A4A1E;color:#FDBA74;border-radius:99px;padding:1px 8px;margin:1px 3px 1px 0;font-size:11.5px;font-weight:700;white-space:nowrap}
+    #tvPop .vp.ss{background:#2A0E1E;border-color:#7A2A4E;color:#F9A8D4}
+    #tvPop .vp.tab{background:#1A2238;border-color:#2E4270;color:#93C5FD}
+    #tvPop .vp.mt{background:#2A1708;border-color:#7A4A1E;color:#FDBA74}
+    #tvPop .aman{color:#6B8577;font-size:12px}
+    #tvPop .bdg{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700}
+    #tvPop .bdg.kerja{background:#13271D;color:#86EFAC;border:1px solid #244A37}#tvPop .bdg.sel{background:#15212A;color:#93C5FD;border:1px solid #2E4270}#tvPop .bdg.kunci{background:#2A1413;color:#FCA5A5;border:1px solid #5E2623}
   </style>
   <div class="tvbar"><h2>🛰 Command Center — Ruang Tes</h2>
     <div class="tvstat"><div>Online <b class="on" id="tvOn">0</b></div><div>Ruang <b id="tvNR">0</b></div><div>Terkunci <b class="kunci" id="tvKn">0</b></div></div>
@@ -6823,7 +6846,7 @@ async function bukaMonitorTV() {
   document.body.appendChild(w);
   window._tvAktif = true;
   document.getElementById('tvClose').onclick = tutupMonitorTV;
-  window._tvEsc = e => { if (e.key === 'Escape') tutupMonitorTV(); };
+  window._tvEsc = e => { if (e.key === 'Escape') { if (MON._ruangPop) tutupRuangPop(); else tutupMonitorTV(); } };
   document.addEventListener('keydown', window._tvEsc);
   try { if (w.requestFullscreen) await w.requestFullscreen(); } catch (e) { }
   window._tvJeda = setInterval(tvDetik, 1000);
@@ -6832,6 +6855,7 @@ async function bukaMonitorTV() {
 }
 function tutupMonitorTV() {
   window._tvAktif = false;
+  tutupRuangPop();
   clearInterval(window._tvJeda);
   if (window._tvEsc) { document.removeEventListener('keydown', window._tvEsc); window._tvEsc = null; }
   const w = document.getElementById('tvWall'); if (w) w.remove();
@@ -6852,14 +6876,17 @@ function gambarTV() {
   const R = {};
   (MON.d.sesi || []).forEach(function (s) {
     const key = (s.ruang && String(s.ruang).trim()) || '(Tanpa ruang)';
-    const r = R[key] || (R[key] = { nama: key, total: 0, kerja: 0, selesai: 0, kunci: 0, online: 0, dj: 0, soal: 0, endMin: 0 });
+    const r = R[key] || (R[key] = { nama: key, total: 0, kerja: 0, selesai: 0, kunci: 0, online: 0, dj: 0, soal: 0, endMin: 0, pel: 0, flag: 0 });
     r.total++;
     if (s.st === 'In Progress') { r.kerja++; if (s.on) r.online++; const end = now + (s.sisa || 0) * 1000; if (!r.endMin || end < r.endMin) r.endMin = end; }
     else if (s.st === 'Submitted') r.selesai++;
     else if (s.st === 'Terminated') r.kunci++;
     r.dj += (s.dj || 0);
+    const vp = (s.cp || 0) + (s.tab || 0) + (s.mt || 0) + (s.ss || 0);
+    r.pel += vp; if (vp > 0 || s.st === 'Terminated') r.flag++;
   });
-  const ruang = Object.keys(R).sort((a, b) => a.localeCompare(b, 'id')).map(k => R[k]);
+  MON._tvRuang = R;                                                 // simpan agregat utk pop-up fokus per ruang
+  const ruang = Object.keys(R).sort((a, b) => (b.pel - a.pel) || (b.kunci - a.kunci) || a.localeCompare(b, 'id')).map(k => R[k]);
   const totOn = ruang.reduce((a, r) => a + r.online, 0), totKn = ruang.reduce((a, r) => a + r.kunci, 0);
   document.getElementById('tvOn').textContent = totOn; document.getElementById('tvNR').textContent = ruang.length; document.getElementById('tvKn').textContent = totKn;
   // kolom grid agar muat 1 layar (maks ~20): akar dari jumlah ruang
@@ -6870,14 +6897,46 @@ function gambarTV() {
     const prog = r.total ? Math.round((r.selesai / r.total) * 100) : 0;
     const tmr = r.kerja ? `<div class="tmr" data-end="${r.endMin}">${_tvHMS(Math.round((r.endMin - now) / 1000))}</div>`
       : `<div class="tmr abu">${r.selesai === r.total ? 'Selesai' : 'Menunggu'}</div>`;
-    return `<div class="rk ${r.kunci ? 'kunci' : ''}"><h3 title="${teks(r.nama)}">${teks(r.nama)}</h3>
+    return `<div class="rk ${r.kunci || r.pel ? 'adapel' : ''}" data-room="${teks(r.nama)}" title="Klik untuk lihat detail pelanggaran ruang ini"><h3>${teks(r.nama)}</h3>
       ${tmr}
       <div class="bar"><i style="width:${prog}%"></i></div>
-      <div class="baris"><span class="pil">👤 <b>${r.online}</b>/${r.total} online</span><span class="pil">✍️ <b>${r.kerja}</b> kerja</span><span class="pil">✅ <b>${r.selesai}</b> selesai</span>${r.kunci ? `<span class="pil k">🔒 <b>${r.kunci}</b> terkunci</span>` : ''}</div></div>`;
+      <div class="baris"><span class="pil">👤 <b>${r.online}</b>/${r.total} online</span><span class="pil">✍️ <b>${r.kerja}</b> kerja</span><span class="pil">✅ <b>${r.selesai}</b> selesai</span>${r.kunci ? `<span class="pil k">🔒 <b>${r.kunci}</b> terkunci</span>` : ''}${r.pel ? `<span class="pil warn">⚠ <b>${r.flag}</b> siswa · ${r.pel} pelanggaran</span>` : ''}</div>
+      <div class="klik">👆 klik ruang untuk detail pelanggaran</div></div>`;
   }).join('') + (n > 20 ? `<div class="tvkosong" style="grid-column:1/-1">+${n - 20} ruang lagi (ditampilkan 20 teratas)</div>` : '');
+  grid.querySelectorAll('.rk[data-room]').forEach(el => el.onclick = () => bukaRuangDetail(el.dataset.room));
+  if (MON._ruangPop) isiRuangPop(MON._ruangPop);                    // segarkan pop-up jika sedang terbuka
   const kk = (MON.d.kejadian || []).slice(0, 12).map(k => '• ' + jamDetikDari(k.t) + ' ' + teks(k.nama) + ' — ' + teks(k.label)).join('   ');
   document.getElementById('tvTick').textContent = kk || 'Tidak ada kejadian pelanggaran terbaru.';
   tvDetik();
+}
+function bukaRuangDetail(nama) {
+  MON._ruangPop = nama;
+  if (!document.getElementById('tvPop')) {
+    const p = document.createElement('div'); p.id = 'tvPop';
+    p.innerHTML = `<div class="kotak"><div class="kpl"><h3 id="tvPopNama"></h3><div class="rk-rk" id="tvPopRk"></div><button class="x" id="tvPopX">⤫ Tutup (Esc)</button></div><div class="isi" id="tvPopIsi"></div></div>`;
+    document.body.appendChild(p);
+    p.onclick = e => { if (e.target === p) tutupRuangPop(); };
+    document.getElementById('tvPopX').onclick = tutupRuangPop;
+  }
+  isiRuangPop(nama);
+}
+function tutupRuangPop() { MON._ruangPop = null; const p = document.getElementById('tvPop'); if (p) p.remove(); }
+function isiRuangPop(nama) {
+  const isi = document.getElementById('tvPopIsi'); if (!isi) return;
+  document.getElementById('tvPopNama').textContent = '📋 ' + nama;
+  const vcount = s => (s.cp || 0) + (s.tab || 0) + (s.mt || 0) + (s.ss || 0);
+  const list = (MON.d && MON.d.sesi || []).filter(s => ((s.ruang && String(s.ruang).trim()) || '(Tanpa ruang)') === nama)
+    .sort((a, b) => ((b.st === 'Terminated') - (a.st === 'Terminated')) || (vcount(b) - vcount(a)) || String(a.meja || '').localeCompare(String(b.meja || ''), undefined, { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id'));
+  const nPel = list.filter(s => vcount(s) > 0 || s.st === 'Terminated').length, totPel = list.reduce((a, s) => a + vcount(s), 0);
+  document.getElementById('tvPopRk').innerHTML = `<span>👥 ${list.length} siswa</span><span style="color:#FDBA74">⚠ ${nPel} berpelanggaran</span><span style="color:#FCA5A5">Σ ${totPel} kejadian</span>`;
+  const badge = s => s.st === 'In Progress' ? '<span class="bdg kerja">mengerjakan</span>' : s.st === 'Submitted' ? '<span class="bdg sel">selesai</span>' : s.st === 'Terminated' ? '<span class="bdg kunci">🔒 terkunci</span>' : teks(s.st || '-');
+  const pil = (n, label, cls) => n ? `<span class="vp ${cls || ''}">${label} ${n}</span>` : '';
+  isi.innerHTML = '<table><thead><tr><th>Meja</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Pelanggaran</th></tr></thead><tbody>'
+    + list.map(function (s) {
+      const v = pil(s.cp, '📋 Tempel') + pil(s.tab, '↔ Keluar tab', 'tab') + pil(s.mt, '🪟 Jendela lain', 'mt') + pil(s.ss, '📸 Tangkap layar', 'ss');
+      return `<tr class="${vcount(s) || s.st === 'Terminated' ? 'pel' : ''}"><td style="text-align:center">${teks(s.meja || '–')}</td><td><b>${teks(s.nama)}</b></td><td>${teks(s.kelas || '')}</td><td>${badge(s)}</td><td>${v || '<span class="aman">✓ tidak ada pelanggaran</span>'}</td></tr>`;
+    }).join('')
+    + '</tbody></table>' + (list.length ? '' : '<div class="aman" style="padding:18px;text-align:center">Belum ada peserta di ruang ini.</div>');
 }
 function jamDetikDari(t) { try { return new Date(t).toLocaleTimeString('id-ID'); } catch (e) { return ''; } }
 /* ===== RADAR ANTI-KECURANGAN: sinyal risiko LANGSUNG + analisis kemiripan (flag-only, siswa jujur tidak tampil) ===== */
@@ -8371,4 +8430,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 878495 -->
+<!-- AKHIR BERKAS Guru · 884491 -->
