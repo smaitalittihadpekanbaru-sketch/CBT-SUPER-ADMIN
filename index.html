@@ -6818,6 +6818,10 @@ async function bukaMonitorTV() {
     #tvWall .rk.adapel{border-color:#B4302B;box-shadow:0 0 0 2px rgba(180,48,43,.3)}
     #tvWall .rk .pil.warn{background:#2A1708;border-color:#7A4A1E;color:#FDBA74;font-weight:700}
     #tvWall .rk .klik{font-size:10.5px;color:#5E8A74;margin-top:2px}
+    #tvWall .rk .rknotif{display:flex;flex-direction:column;gap:2px;margin-top:4px;max-height:76px;overflow:auto}
+    #tvWall .rk .rknotif .nt{font-size:11.5px;color:#FDBA74;background:#2A1708;border:1px solid #5A3A14;border-radius:6px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #tvWall .rk .rknotif .nt b{color:#FFE9CF}
+    #tvWall .rk .rknotif .nt.lain{color:#9FB0C3;background:transparent;border:0;padding:0 7px}
     #tvPop{position:fixed;inset:0;z-index:9500;background:rgba(5,12,9,.72);display:flex;align-items:center;justify-content:center;padding:24px}
     #tvPop .kotak{background:#0F1F18;border:1px solid #2F5E49;border-radius:14px;max-width:760px;width:100%;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.6)}
     #tvPop .kpl{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #1C3B2E}
@@ -6886,7 +6890,11 @@ function gambarTV() {
     r.pel += vp; if (vp > 0 || s.st === 'Terminated') r.flag++;
   });
   MON._tvRuang = R;                                                 // simpan agregat utk pop-up fokus per ruang
-  const ruang = Object.keys(R).sort((a, b) => (b.pel - a.pel) || (b.kunci - a.kunci) || a.localeCompare(b, 'id')).map(k => R[k]);
+  // notifikasi pelanggaran per ruang (kejadian dipetakan via sesi.id → ruang) — ditampilkan di dalam kotak ruang
+  const ruangDari = {}; (MON.d.sesi || []).forEach(s => { ruangDari[s.id] = (s.ruang && String(s.ruang).trim()) || '(Tanpa ruang)'; });
+  const notifRuang = {}; (MON.d.kejadian || []).forEach(k => { const rg = ruangDari[k.s]; if (!rg) return; (notifRuang[rg] = notifRuang[rg] || []).push(k); });
+  const rnum = s => { const m = String(s).match(/\d+/); return m ? +m[0] : 1e9; };
+  const ruang = Object.keys(R).sort((a, b) => rnum(a) - rnum(b) || a.localeCompare(b, 'id')).map(k => R[k]);   // urut Ruang 1,2,3… (numerik)
   const totOn = ruang.reduce((a, r) => a + r.online, 0), totKn = ruang.reduce((a, r) => a + r.kunci, 0);
   document.getElementById('tvOn').textContent = totOn; document.getElementById('tvNR').textContent = ruang.length; document.getElementById('tvKn').textContent = totKn;
   // kolom grid agar muat 1 layar (maks ~20): akar dari jumlah ruang
@@ -6901,7 +6909,8 @@ function gambarTV() {
       ${tmr}
       <div class="bar"><i style="width:${prog}%"></i></div>
       <div class="baris"><span class="pil">👤 <b>${r.online}</b>/${r.total} online</span><span class="pil">✍️ <b>${r.kerja}</b> kerja</span><span class="pil">✅ <b>${r.selesai}</b> selesai</span>${r.kunci ? `<span class="pil k">🔒 <b>${r.kunci}</b> terkunci</span>` : ''}${r.pel ? `<span class="pil warn">⚠ <b>${r.flag}</b> siswa · ${r.pel} pelanggaran</span>` : ''}</div>
-      <div class="klik">👆 klik ruang untuk detail pelanggaran</div></div>`;
+      ${(notifRuang[r.nama] && notifRuang[r.nama].length) ? '<div class="rknotif">' + notifRuang[r.nama].slice(0, 4).map(k => `<div class="nt">⚠ ${jamDetikDari(k.t).slice(0, 5)} <b>${teks(k.nama)}</b> · ${teks(k.label)}</div>`).join('') + (notifRuang[r.nama].length > 4 ? `<div class="nt lain">+${notifRuang[r.nama].length - 4} kejadian lagi…</div>` : '') + '</div>' : ''}
+      <div class="klik">👆 klik ruang untuk detail pelanggaran per siswa</div></div>`;
   }).join('') + (n > 20 ? `<div class="tvkosong" style="grid-column:1/-1">+${n - 20} ruang lagi (ditampilkan 20 teratas)</div>` : '');
   grid.querySelectorAll('.rk[data-room]').forEach(el => el.onclick = () => bukaRuangDetail(el.dataset.room));
   if (MON._ruangPop) isiRuangPop(MON._ruangPop);                    // segarkan pop-up jika sedang terbuka
@@ -6914,7 +6923,7 @@ function bukaRuangDetail(nama) {
   if (!document.getElementById('tvPop')) {
     const p = document.createElement('div'); p.id = 'tvPop';
     p.innerHTML = `<div class="kotak"><div class="kpl"><h3 id="tvPopNama"></h3><div class="rk-rk" id="tvPopRk"></div><button class="x" id="tvPopX">⤫ Tutup (Esc)</button></div><div class="isi" id="tvPopIsi"></div></div>`;
-    document.body.appendChild(p);
+    (document.getElementById('tvWall') || document.body).appendChild(p);   // DALAM #tvWall agar tampil saat mode layar penuh
     p.onclick = e => { if (e.target === p) tutupRuangPop(); };
     document.getElementById('tvPopX').onclick = tutupRuangPop;
   }
@@ -8430,4 +8439,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 884491 -->
+<!-- AKHIR BERKAS Guru · 885923 -->
