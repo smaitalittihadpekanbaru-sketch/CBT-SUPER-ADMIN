@@ -6243,20 +6243,45 @@ function halamanLembarJawaban(d) {
   return hal;
 }
 async function unduhLembarJawabanXlsx(d) {
-  await muatPustaka('xlsx', () => !!window.XLSX);
-  const X = window.XLSX, wb = X.utils.book_new();
-  const kepala = ['No', 'NISN', 'Nama', 'Kelas', 'Status', 'Nilai', 'Pelanggaran'].concat(d.soal.map(q => 'No.' + q.no + (q.esai ? ' (esai)' : '')));
-  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([kepala].concat(d.siswa.map((s, i) => [i + 1, s.nisn, s.nama, s.kelas, s.status, s.nilai, s.pelanggaran]
-    .concat(s.jawaban.map((j, k) => rumusPolos(teksJawab(d.soal[k], j.jw)).slice(0, 32000)))))), 'Jawaban siswa');
-  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([kepala].concat(d.siswa.map((s, i) => [i + 1, s.nisn, s.nama, s.kelas, s.status, s.nilai, s.pelanggaran]
-    .concat(s.jawaban.map((j, k) => d.soal[k].esai ? (j.nilaiGuru === '' ? 'belum dinilai' : Number(j.nilaiGuru)) : (j.st === 'benar' ? 'B' : j.st === 'salah' ? 'S' : j.st === 'sebagian' ? 'P' : '-')))))), 'Benar-Salah');
-  const esai = [['NISN', 'Nama', 'Kelas', 'No', 'Bagian', 'Soal', 'Jawaban', 'Jumlah kata', 'Nilai guru', 'Maks']];
-  d.siswa.forEach(s => s.jawaban.forEach((j, k) => { const q = d.soal[k]; if (!q.esai) return; const t = teksJawab(q, j.jw);
-    esai.push([s.nisn, s.nama, s.kelas, q.no, q.bagian, rumusPolos(q.teks).slice(0, 2000), t.slice(0, 32000), t.trim() ? t.trim().split(/\s+/).length : 0, j.nilaiGuru, q.maks]); }));
-  if (esai.length > 1) { const se = X.utils.aoa_to_sheet(esai); se['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 10 }, { wch: 5 }, { wch: 14 }, { wch: 50 }, { wch: 90 }, { wch: 9 }, { wch: 9 }, { wch: 6 }]; X.utils.book_append_sheet(wb, se, 'Rekap esai'); }
-  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['No', 'Bagian', 'Tipe', 'Soal', 'A', 'B', 'C', 'D', 'E', 'Kunci', 'Bobot/maks']].concat(d.soal.map(q => [q.no, q.bagian, q.tipe, rumusPolos(q.teks)]
-    .concat(['A', 'B', 'C', 'D', 'E'].map(k => { const o = q.opsi.find(z => z.key === k); return o ? rumusPolos(o.text) : ''; })).concat([rumusPolos(q.kunci), q.maks])))), 'Soal & kunci');
-  X.writeFile(wb, 'Jawaban_siswa_' + namaBerkas(d.ujian.judul_test) + ($('pKelas').value ? '_' + namaBerkas($('pKelas').value) : '') + '.xlsx');
+  // Desain bergaris & rapi (ExcelJS) TANPA baris judul di sheet — header langsung di baris 1.
+  await muatPustaka('exceljs', () => !!window.ExcelJS);
+  const EJS = window.ExcelJS, wb = new EJS.Workbook(); wb.creator = 'CBT ' + NAMA_SEKOLAH;
+  const G = '14633A', ZB = 'E8F1EC', GR = 'B9C5BE';
+  function buat(nama, head, rows, opsi) {
+    opsi = opsi || {};
+    const ws = wb.addWorksheet(nama, { views: [{ state: 'frozen', xSplit: opsi.beku || 0, ySplit: 1 }] });
+    ws.columns = head.map((h, i) => ({ width: (opsi.lebar && opsi.lebar[i]) || 13 }));
+    const hr = ws.getRow(1);
+    head.forEach(function (h, i) { const c = hr.getCell(i + 1); c.value = h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + G } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = _garisXLS(EJS, GR); });
+    hr.height = 24;
+    rows.forEach(function (r, ri) {
+      const row = ws.getRow(2 + ri);
+      head.forEach(function (_h, i) {
+        const c = row.getCell(i + 1); const v = r[i]; c.value = (v == null ? '' : v); c.border = _garisXLS(EJS, GR);
+        c.alignment = { vertical: 'top', wrapText: !!(opsi.wrap && opsi.wrap.indexOf(i) >= 0), horizontal: (opsi.center && opsi.center.indexOf(i) >= 0) ? 'center' : 'left' };
+        if (ri % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + ZB } };
+        if (opsi.bs != null && i >= opsi.bs) { const s = String(v); if (s === 'B') c.font = { bold: true, color: { argb: 'FF15803D' } }; else if (s === 'S') c.font = { bold: true, color: { argb: 'FFB4302B' } }; else if (s === 'P') c.font = { bold: true, color: { argb: 'FFB45309' } }; }
+      });
+    });
+    if (rows.length) ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: head.length } };
+    return ws;
+  }
+  const META = ['No', 'NISN', 'Nama', 'Kelas', 'Status', 'Nilai', 'Pelanggaran'], lebarMeta = [5, 13, 24, 9, 12, 8, 11];
+  const head1 = META.concat(d.soal.map(q => 'No.' + q.no + (q.esai ? ' (esai)' : '')));
+  buat('Jawaban siswa', head1,
+    d.siswa.map((s, i) => [i + 1, s.nisn, s.nama, s.kelas, s.status, s.nilai, s.pelanggaran].concat(s.jawaban.map((j, k) => rumusPolos(teksJawab(d.soal[k], j.jw)).slice(0, 32000)))),
+    { beku: 3, lebar: lebarMeta.concat(d.soal.map(() => 22)), wrap: d.soal.map((_q, k) => META.length + k), center: [0, 3, 4, 5, 6] });
+  buat('Benar-Salah', head1,
+    d.siswa.map((s, i) => [i + 1, s.nisn, s.nama, s.kelas, s.status, s.nilai, s.pelanggaran].concat(s.jawaban.map((j, k) => d.soal[k].esai ? (j.nilaiGuru === '' ? '-' : Number(j.nilaiGuru)) : (j.st === 'benar' ? 'B' : j.st === 'salah' ? 'S' : j.st === 'sebagian' ? 'P' : '-')))),
+    { beku: 3, lebar: lebarMeta.concat(d.soal.map(() => 6)), center: [0, 3, 4, 5, 6].concat(d.soal.map((_q, k) => META.length + k)), bs: META.length });
+  const esaiRows = [];
+  d.siswa.forEach(s => s.jawaban.forEach((j, k) => { const q = d.soal[k]; if (!q.esai) return; const t = teksJawab(q, j.jw); esaiRows.push([s.nisn, s.nama, s.kelas, q.no, q.bagian, rumusPolos(q.teks).slice(0, 2000), t.slice(0, 32000), t.trim() ? t.trim().split(/\s+/).length : 0, j.nilaiGuru, q.maks]); }));
+  if (esaiRows.length) buat('Rekap esai', ['NISN', 'Nama', 'Kelas', 'No', 'Bagian', 'Soal', 'Jawaban', 'Jumlah kata', 'Nilai guru', 'Maks'], esaiRows, { beku: 3, lebar: [13, 24, 9, 5, 14, 50, 90, 9, 9, 6], wrap: [5, 6], center: [3, 7, 8, 9] });
+  buat('Soal & kunci', ['No', 'Bagian', 'Tipe', 'Soal', 'A', 'B', 'C', 'D', 'E', 'Kunci', 'Bobot/maks'],
+    d.soal.map(q => [q.no, q.bagian, q.tipe, rumusPolos(q.teks)].concat(['A', 'B', 'C', 'D', 'E'].map(k => { const o = q.opsi.find(z => z.key === k); return o ? rumusPolos(o.text) : ''; })).concat([rumusPolos(q.kunci), q.maks])),
+    { lebar: [5, 12, 16, 60, 20, 20, 20, 20, 20, 24, 10], wrap: [3, 4, 5, 6, 7, 8, 9], center: [0, 10] });
+  const buf = await wb.xlsx.writeBuffer();
+  unduhBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Jawaban_siswa_' + namaBerkas(d.ujian.judul_test) + ($('pKelas').value ? '_' + namaBerkas($('pKelas').value) : '') + '.xlsx');
 }
 async function lembarJawaban() {
   if (!$('pUjian').value) return;
