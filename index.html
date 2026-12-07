@@ -717,10 +717,24 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
             <button class="tombol netral kecil" id="suMuat">↻ Muat ulang</button>
             <button class="tombol kecil" id="suEkspor">⬇ Excel</button>
             <button class="tombol kecil" id="suEksporJson">⬇ JSON</button>
+            <button class="tombol kecil" id="suEksporPdf">⬇ PDF</button>
+            <button class="tombol kecil" id="suEksporDocx">⬇ Word</button>
             <button class="tombol netral kecil" id="suTemplate">⬇ Template kosong</button>
           </span>
         </div>
-        <p class="ket">Otomatis mendaftar siswa yang <b>belum menyelesaikan</b> ujian yang jadwalnya sudah berakhir, dikelompokkan per mapel. <b>Guru mapel</b> mencentang siswa yang perlu susulan & mengisi alasan; hanya yang <b>terkonfirmasi</b> yang masuk ekspor. Pilih mapel untuk fokus & ekspor per mapel. Guru hanya melihat mapel yang diampu; admin melihat semua.</p>
+        <div id="suAdminAll" class="sembunyi" style="margin:8px 0 4px;padding:9px 12px;border:1px solid #14633A;border-left-width:4px;border-radius:8px;background:#F2F8F4">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+            <b style="color:#14633A">🗂️ Administrator — Export SEMUA data (Susulan + Remedial · semua mapel)</b>
+            <span class="aksi" style="margin:0">
+              <button class="tombol kecil" id="suAllXlsx">⬇ Excel</button>
+              <button class="tombol kecil" id="suAllJson">⬇ JSON</button>
+              <button class="tombol kecil" id="suAllPdf">⬇ PDF</button>
+              <button class="tombol kecil" id="suAllDocx">⬇ Word</button>
+            </span>
+          </div>
+          <p class="ket" style="margin:5px 0 0">Menggabungkan seluruh susulan &amp; remedial terkonfirmasi dari semua mapel menjadi satu berkas berdesain (judul, garis, warna) siap diberikan.</p>
+        </div>
+        <p class="ket">Otomatis mendaftar siswa yang <b>belum menyelesaikan</b> ujian yang jadwalnya sudah berakhir, dikelompokkan per mapel. <b>Guru mapel</b> mencentang siswa yang perlu susulan & mengisi alasan; hanya yang <b>terkonfirmasi</b> yang masuk ekspor. Pilih mapel untuk fokus & ekspor per mapel. <b>Semua guru dapat melihat daftar lengkap & melaporkan susulan tanpa kendala</b> — mapel yang Anda ampu tampil di urutan atas.</p>
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
           <label style="margin:0">Mapel: <select id="suMapel" style="min-width:160px"></select></label>
           <label style="margin:0;font-weight:400"><input type="checkbox" id="suTampilAbai" style="width:auto"> tampilkan yang dikeluarkan</label>
@@ -739,9 +753,11 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
             <button class="tombol netral kecil" id="reMuat">↻ Muat ulang</button>
             <button class="tombol kecil" id="reEkspor">⬇ Excel</button>
             <button class="tombol kecil" id="reEksporJson">⬇ JSON</button>
+            <button class="tombol kecil" id="reEksporPdf">⬇ PDF</button>
+            <button class="tombol kecil" id="reEksporDocx">⬇ Word</button>
           </span>
         </div>
-        <p class="ket">Otomatis mendaftar siswa yang <b>nilainya di bawah KKM</b> pada ujian bernilai-angka yang sudah dinilai, <b>diurutkan dari nilai terendah</b>, dikelompokkan per mapel. <b>Guru mapel</b> mengonfirmasi siswa yang masuk remedial & mengisi alasan; hanya yang <b>terkonfirmasi</b> yang masuk ekspor. Pilih mapel untuk fokus & ekspor per mapel. Guru hanya melihat mapel yang diampu; admin melihat semua.</p>
+        <p class="ket">Otomatis mendaftar siswa yang <b>nilainya di bawah KKM</b> pada ujian bernilai-angka yang sudah dinilai, <b>diurutkan dari nilai terendah</b>, dikelompokkan per mapel. <b>Guru mapel</b> mengonfirmasi siswa yang masuk remedial & mengisi alasan; hanya yang <b>terkonfirmasi</b> yang masuk ekspor. Pilih mapel untuk fokus & ekspor per mapel. <b>Semua guru dapat melihat daftar lengkap & melaporkan remedial tanpa kendala</b> — mapel yang Anda ampu tampil di urutan atas.</p>
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
           <label style="margin:0">Mapel: <select id="reMapel" style="min-width:160px"></select></label>
           <label style="margin:0;font-weight:400"><input type="checkbox" id="reTampilAbai" style="width:auto"> tampilkan yang dikeluarkan</label>
@@ -1244,6 +1260,8 @@ async function bukaRemedial() {
     $('reTampilAbai').onchange = () => gambarRemedial();
     $('reEkspor').onclick = () => eksporRemedial('xlsx').catch(e => kabar(e.message));
     $('reEksporJson').onclick = () => eksporRemedial('json').catch(e => kabar(e.message));
+    $('reEksporPdf').onclick = () => eksporRemedial('pdf').catch(e => kabar(e.message));
+    $('reEksporDocx').onclick = () => eksporRemedial('docx').catch(e => kabar(e.message));
   }
   await muatRemedial();
 }
@@ -1325,10 +1343,9 @@ async function eksporRemedial(fmt) {
   const mp = $('reMapel').value || '';
   const d = await api('cbtRemedial', { op: 'ekspor', mapel: mp });
   if (!d.baris.length) return kabar('Belum ada siswa terkonfirmasi untuk diekspor' + (mp ? ' pada mapel ' + mp : '') + '.');
-  const rows = barisUnified(d, 'REMEDIAL');
-  const sufiks = mp ? '_' + mp.replace(/[^\w]+/g, '-') : '';
-  if (fmt === 'json') { unduhJsonPeserta(rows, 'REMEDIAL', 'Peserta_Remedial' + sufiks + '.json'); return kabar(rows.length + ' siswa remedial diekspor (JSON)' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.'); }
-  await muatPustaka('xlsx', () => !!window.XLSX); unduhExcelPeserta(rows, 'Peserta_Remedial' + sufiks + '.xlsx'); kabar(rows.length + ' siswa remedial diekspor (Excel)' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.');
+  const rows = barisUnified(d, 'REMEDIAL'), sufiks = mp ? '_' + mp.replace(/[^\w]+/g, '-') : '';
+  await kirimEksporPeserta(rows, 'Peserta_Remedial' + sufiks, fmt, { judul: 'DAFTAR PESERTA REMEDIAL', meta: (mp ? 'Mapel: ' + mp : 'Semua mapel') + ' · ' + rows.length + ' siswa · Dicetak ' + tglCetak() });
+  kabar(rows.length + ' siswa remedial diekspor (' + fmt.toUpperCase() + ')' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.');
 }
 
 /* ------------------------------ UJIAN SUSULAN ------------------------------ */
@@ -1341,7 +1358,13 @@ async function bukaSusulan() {
     $('suTampilAbai').onchange = () => gambarSusulan();
     $('suEkspor').onclick = () => eksporSusulan('xlsx').catch(e => kabar(e.message));
     $('suEksporJson').onclick = () => eksporSusulan('json').catch(e => kabar(e.message));
+    $('suEksporPdf').onclick = () => eksporSusulan('pdf').catch(e => kabar(e.message));
+    $('suEksporDocx').onclick = () => eksporSusulan('docx').catch(e => kabar(e.message));
     $('suTemplate').onclick = () => unduhTemplateSusulan().catch(e => kabar(e.message));
+    $('suAllXlsx').onclick = () => eksporSemuaAdmin('xlsx').catch(e => kabar(e.message));
+    $('suAllJson').onclick = () => eksporSemuaAdmin('json').catch(e => kabar(e.message));
+    $('suAllPdf').onclick = () => eksporSemuaAdmin('pdf').catch(e => kabar(e.message));
+    $('suAllDocx').onclick = () => eksporSemuaAdmin('docx').catch(e => kabar(e.message));
   }
   await muatSusulan();
 }
@@ -1356,6 +1379,7 @@ function suIsiPilihMapel() {
 }
 async function muatSusulan() {
   SUSULAN = await api('cbtSusulan', { op: 'rekap' });
+  $('suAdminAll').classList.toggle('sembunyi', !SUSULAN.admin);
   suHitungAngka(); suIsiPilihMapel();
   gambarSusulan();
 }
@@ -1419,54 +1443,145 @@ async function suVerifSemua(g, verif) {
   if (!confirm((verif ? 'Konfirmasi' : 'Batalkan centang') + ' ' + nisn.length + ' siswa di mapel ' + g.mapel + '?')) return;
   try { await api('cbtSusulan', { op: verif ? 'verif' : 'batal', mapel: g.mapel, nisn: nisn }); await muatSusulan(); } catch (e) { kabar(e.message); }
 }
-/* ---- Ekspor terpadu Susulan/Remedial: format Excel (PESERTA + PETUNJUK) & JSON (ujian-susulan-v1) ---- */
-const HEAD_PESERTA = ['NIS', 'NISN', 'NAMA', 'KELAS', 'MAPEL', 'JENIS', 'NILAI', 'ALASAN', 'DIKONFIRMASI OLEH', 'WAKTU'];
+/* ---- Ekspor terpadu Susulan/Remedial: Excel berdesain, JSON, PDF, DOCX — format mengikuti template (NIS·NISN·NAMA·KELAS·MAPEL·JENIS·NILAI·ALASAN, header hijau) ---- */
+const NAMA_SEKOLAH = 'SMA IT AL-ITTIHAD PEKANBARU';
+const HIJAU_H = '14633A', HIJAU_ZEBRA = 'E8F1EC', GARIS_H = 'B9C5BE', MERAH_H = 'B4302B';
+const KOL_PESERTA = [
+  { h: 'NIS', w: 14, c: 'left' }, { h: 'NISN', w: 14, c: 'left' }, { h: 'NAMA', w: 34, c: 'left' }, { h: 'KELAS', w: 10, c: 'center' },
+  { h: 'MAPEL', w: 40, c: 'left' }, { h: 'JENIS', w: 13, c: 'center' }, { h: 'NILAI', w: 8, c: 'center' }, { h: 'ALASAN', w: 40, c: 'left' }
+];
+const PETUNJUK_PESERTA = [
+  'PETUNJUK — DAFTAR PESERTA UJIAN SUSULAN & REMEDIAL',
+  '• Satu baris = satu siswa. NIS/NISN memastikan identitas; NAMA + KELAS sebagai pelengkap.',
+  '• MAPEL = nama/kode/singkatan mapel; lebih dari satu dipisah koma; "SEMUA" bila seluruh ujian.',
+  '• JENIS = SUSULAN (belum ikut ujian) atau REMEDIAL (nilai di bawah KKM).',
+  '• NILAI hanya untuk REMEDIAL (nilai awal siswa). ALASAN opsional.',
+  '• Data ini hasil konfirmasi guru mapel pada menu Susulan & Remedial dan sudah tervalidasi.'
+];
+function tglCetak() { try { return new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }); } catch (e) { return new Date().toLocaleString(); } }
 function barisUnified(d, jenis) {
   return d.baris.map(b => ({
     NIS: b.NIS || '', NISN: b.NISN || '', NAMA: b.NAMA || '', KELAS: b.KELAS || '', MAPEL: b.MAPEL || '',
     JENIS: jenis, NILAI: (b.NILAI != null && b.NILAI !== '') ? b.NILAI : '', ALASAN: b.ALASAN || '',
-    'DIKONFIRMASI OLEH': b['DIKONFIRMASI OLEH'] || '', WAKTU: b.WAKTU || ''
+    _oleh: b['DIKONFIRMASI OLEH'] || '', _waktu: b.WAKTU || ''
   }));
 }
-function unduhExcelPeserta(rows, nama, contoh) {
-  const X = window.XLSX;
-  const aoa = [HEAD_PESERTA].concat(rows.map(r => HEAD_PESERTA.map(h => r[h] != null ? r[h] : '')));
-  const ws = X.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = HEAD_PESERTA.map(h => ({ wch: h === 'NAMA' ? 26 : (h === 'MAPEL' || h === 'DIKONFIRMASI OLEH' ? 24 : (h === 'ALASAN' ? 22 : (h === 'WAKTU' ? 18 : (h === 'JENIS' ? 10 : 13)))) }));
-  ws['!autofilter'] = { ref: 'A1:' + String.fromCharCode(64 + HEAD_PESERTA.length) + Math.max(2, aoa.length) };
-  const pet = X.utils.aoa_to_sheet([['PETUNJUK — PESERTA SUSULAN & REMEDIAL'],
-    ['• Satu baris = satu siswa. NIS/NISN paling tepat; bila kosong, NAMA + KELAS dipakai untuk mencocokkan.'],
-    ['• MAPEL = nama/kode/singkatan mapel; lebih dari satu dipisah koma; tulis SEMUA bila seluruh ujian.'],
-    ['• JENIS = SUSULAN atau REMEDIAL. NILAI (opsional) hanya untuk remedial. ALASAN boleh kosong.'],
-    ['• "Dikonfirmasi oleh" & "Waktu" = bukti validasi guru mapel (abaikan saat mengunggah kembali).']]);
-  const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'PESERTA'); X.utils.book_append_sheet(wb, pet, 'PETUNJUK');
-  unduhBlob(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama);
+function _garisXLS(EJS, argb) { const s = { style: 'thin', color: { argb: 'FF' + argb } }; return { top: s, left: s, right: s, bottom: s }; }
+async function pesertaExcel(rows, nama, opsi) {
+  opsi = opsi || {};
+  await muatPustaka('exceljs', () => !!window.ExcelJS);
+  const EJS = window.ExcelJS, wb = new EJS.Workbook(); wb.creator = 'CBT ' + NAMA_SEKOLAH;
+  const ws = wb.addWorksheet('PESERTA', { views: [{ state: 'frozen', ySplit: 5 }] });
+  ws.columns = KOL_PESERTA.map(k => ({ width: k.w }));
+  const nk = KOL_PESERTA.length, akhir = String.fromCharCode(64 + nk);
+  ws.mergeCells('A1:' + akhir + '1'); const t1 = ws.getCell('A1');
+  t1.value = opsi.judul || 'DAFTAR PESERTA UJIAN SUSULAN & REMEDIAL';
+  t1.font = { bold: true, size: 15, color: { argb: 'FFFFFFFF' } }; t1.alignment = { horizontal: 'center', vertical: 'middle' };
+  t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; ws.getRow(1).height = 28;
+  ws.mergeCells('A2:' + akhir + '2'); const t2 = ws.getCell('A2'); t2.value = NAMA_SEKOLAH;
+  t2.font = { bold: true, size: 11, color: { argb: 'FF14633A' } }; t2.alignment = { horizontal: 'center' };
+  ws.mergeCells('A3:' + akhir + '3'); const t3 = ws.getCell('A3'); t3.value = opsi.meta || ('Dicetak ' + tglCetak());
+  t3.font = { italic: true, size: 10, color: { argb: 'FF555555' } }; t3.alignment = { horizontal: 'center' }; ws.getRow(4).height = 6;
+  const hr = ws.getRow(5);
+  KOL_PESERTA.forEach((k, i) => { const c = hr.getCell(i + 1); c.value = k.h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = _garisXLS(EJS, GARIS_H); });
+  hr.height = 20;
+  rows.forEach((r, idx) => {
+    const row = ws.getRow(6 + idx);
+    const vals = [r.NIS, r.NISN, r.NAMA, r.KELAS, r.MAPEL, r.JENIS, (r.NILAI === '' || r.NILAI == null ? '' : Number(r.NILAI)), r.ALASAN];
+    vals.forEach((v, i) => {
+      const c = row.getCell(i + 1); c.value = (v == null ? '' : v); c.border = _garisXLS(EJS, GARIS_H);
+      c.alignment = { vertical: 'middle', horizontal: KOL_PESERTA[i].c, wrapText: (i === 4 || i === 7) };
+      if (idx % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_ZEBRA } };
+      if (i === 5) c.font = { bold: true, color: { argb: v === 'REMEDIAL' ? 'FF' + MERAH_H : 'FF' + HIJAU_H } };
+      if (opsi.contoh) c.font = Object.assign({ color: { argb: 'FF0000FF' } }, c.font || {});
+    });
+  });
+  if (!rows.length) { ws.mergeCells('A6:' + akhir + '6'); const c = ws.getCell('A6'); c.value = '(belum ada data terkonfirmasi)'; c.alignment = { horizontal: 'center' }; c.font = { italic: true, color: { argb: 'FF888888' } }; c.border = _garisXLS(EJS, GARIS_H); }
+  ws.autoFilter = 'A5:' + akhir + '5';
+  const wp = wb.addWorksheet('PETUNJUK'); wp.getColumn(1).width = 135;
+  PETUNJUK_PESERTA.forEach((t, i) => { const c = wp.getCell('A' + (i + 1)); c.value = t; c.font = i === 0 ? { bold: true, size: 12, color: { argb: 'FF14633A' } } : { size: 10 }; c.alignment = { wrapText: true }; });
+  const buf = await wb.xlsx.writeBuffer();
+  unduhBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nama);
 }
-function unduhJsonPeserta(rows, jenis, nama) {
+async function pesertaPdf(rows, nama, opsi) {
+  opsi = opsi || {};
+  await muatPustaka('pdfmake', () => !!window.pdfMake); await muatPustaka('vfs', () => !!(window.pdfMake && pdfMake.vfs && pdfMake.vfs['Roboto-Regular.ttf']));
+  const head = KOL_PESERTA.map(k => k.h);
+  const body = [head.map(h => ({ text: h, bold: true, color: 'white', fillColor: '#' + HIJAU_H, alignment: 'center', margin: [0, 3, 0, 3] }))];
+  if (!rows.length) body.push([{ text: '(belum ada data terkonfirmasi)', colSpan: head.length, alignment: 'center', italics: true, color: '#888', margin: [0, 6, 0, 6] }].concat(Array(head.length - 1).fill({})));
+  rows.forEach((r, idx) => {
+    const fill = idx % 2 ? '#' + HIJAU_ZEBRA : null;
+    const vals = [r.NIS, r.NISN, r.NAMA, r.KELAS, r.MAPEL, r.JENIS, (r.NILAI == null ? '' : String(r.NILAI)), r.ALASAN];
+    body.push(vals.map((v, i) => ({ text: v == null ? '' : String(v), fillColor: fill, alignment: KOL_PESERTA[i].c, bold: i === 5, color: i === 5 ? (v === 'REMEDIAL' ? '#' + MERAH_H : '#' + HIJAU_H) : null })));
+  });
+  const doc = {
+    pageOrientation: 'landscape', pageSize: 'A4', pageMargins: [22, 78, 22, 36],
+    header: { stack: [{ text: opsi.judul || 'DAFTAR PESERTA UJIAN SUSULAN & REMEDIAL', alignment: 'center', bold: true, fontSize: 13, color: '#' + HIJAU_H, margin: [0, 16, 0, 0] }, { text: NAMA_SEKOLAH, alignment: 'center', fontSize: 10, bold: true, color: '#555' }, { text: opsi.meta || ('Dicetak ' + tglCetak()), alignment: 'center', fontSize: 8, italics: true, color: '#888', margin: [0, 1, 0, 0] }] },
+    content: [{ table: { headerRows: 1, widths: [58, 58, '*', 38, 120, 56, 32, 130], body: body }, layout: { hLineColor: () => '#' + GARIS_H, vLineColor: () => '#' + GARIS_H, hLineWidth: () => 0.6, vLineWidth: () => 0.6 } }],
+    footer: (cur, tot) => ({ columns: [{ text: NAMA_SEKOLAH, fontSize: 7, color: '#aaa', margin: [22, 0, 0, 0] }, { text: 'Halaman ' + cur + ' / ' + tot, alignment: 'right', fontSize: 7, color: '#aaa', margin: [0, 0, 22, 0] }] }),
+    defaultStyle: { fontSize: 9 }
+  };
+  await new Promise(res => pdfMake.createPdf(doc).getBlob(b => { unduhBlob(b, nama); res(); }));
+}
+async function pesertaDocx(rows, nama, opsi) {
+  opsi = opsi || {};
+  await muatPustaka('docx', () => !!window.docx);
+  const D = window.docx, head = KOL_PESERTA.map(k => k.h);
+  const batas = { style: D.BorderStyle.SINGLE, size: 4, color: GARIS_H };
+  const batasSel = { top: batas, bottom: batas, left: batas, right: batas };
+  const sel = (teksSel, o) => new D.TableCell({ borders: batasSel, shading: o && o.fill ? { fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 40, bottom: 40, left: 60, right: 60 }, children: [new D.Paragraph({ alignment: o && o.center ? D.AlignmentType.CENTER : D.AlignmentType.LEFT, children: [new D.TextRun({ text: teksSel == null ? '' : String(teksSel), bold: !!(o && o.bold), color: (o && o.color) || '000000', size: 18 })] })] });
+  const rowHead = new D.TableRow({ tableHeader: true, children: head.map(h => sel(h, { fill: HIJAU_H, bold: true, color: 'FFFFFF', center: true })) });
+  const rowsDocx = rows.map((r, idx) => {
+    const fill = idx % 2 ? HIJAU_ZEBRA : null;
+    const vals = [r.NIS, r.NISN, r.NAMA, r.KELAS, r.MAPEL, r.JENIS, (r.NILAI == null ? '' : String(r.NILAI)), r.ALASAN];
+    return new D.TableRow({ children: vals.map((v, i) => sel(v, { fill: fill, center: KOL_PESERTA[i].c === 'center', bold: i === 5, color: i === 5 ? (v === 'REMEDIAL' ? MERAH_H : HIJAU_H) : '000000' })) });
+  });
+  if (!rows.length) rowsDocx.push(new D.TableRow({ children: [new D.TableCell({ borders: batasSel, columnSpan: head.length, children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ text: '(belum ada data terkonfirmasi)', italics: true, color: '888888', size: 18 })] })] })] }));
+  const tabel = new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [rowHead].concat(rowsDocx) });
+  const judul = new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 40 }, children: [new D.TextRun({ text: opsi.judul || 'DAFTAR PESERTA UJIAN SUSULAN & REMEDIAL', bold: true, size: 30, color: HIJAU_H })] });
+  const sekolah = new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.TextRun({ text: NAMA_SEKOLAH, bold: true, size: 22, color: '555555' })] });
+  const meta = new D.Paragraph({ alignment: D.AlignmentType.CENTER, spacing: { after: 160 }, children: [new D.TextRun({ text: opsi.meta || ('Dicetak ' + tglCetak()), italics: true, size: 16, color: '888888' })] });
+  const docu = new D.Document({ sections: [{ properties: { page: { size: { orientation: D.PageOrientation.LANDSCAPE } } }, children: [judul, sekolah, meta, tabel] }] });
+  const blob = await D.Packer.toBlob(docu); unduhBlob(blob, nama);
+}
+function unduhJsonPeserta(rows, nama) {
   const peserta = rows.map(function (r) {
-    const o = { nis: r.NIS || '', nisn: r.NISN || '', nama: r.NAMA || '', kelas: r.KELAS || '', mapel: String(r.MAPEL || '').split(',').map(s => s.trim()).filter(Boolean), jenis: jenis, alasan: r.ALASAN || '', dikonfirmasi_oleh: r['DIKONFIRMASI OLEH'] || '', waktu: r.WAKTU || '' };
-    if (jenis === 'REMEDIAL' && r.NILAI !== '' && r.NILAI != null) o.nilai = String(r.NILAI);
+    const o = { nis: r.NIS || '', nisn: r.NISN || '', nama: r.NAMA || '', kelas: r.KELAS || '', mapel: String(r.MAPEL || '').split(',').map(s => s.trim()).filter(Boolean), jenis: r.JENIS || '', alasan: r.ALASAN || '', dikonfirmasi_oleh: r._oleh || '', waktu: r._waktu || '' };
+    if (String(r.JENIS) === 'REMEDIAL' && r.NILAI !== '' && r.NILAI != null) o.nilai = String(r.NILAI);
     return o;
   });
-  const obj = { format: 'ujian-susulan-v1', jenis: jenis, dibuat: new Date().toISOString(), peserta: peserta };
-  unduhBlob(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }), nama);
+  unduhBlob(new Blob([JSON.stringify({ format: 'ujian-susulan-v1', dibuat: new Date().toISOString(), jumlah: peserta.length, peserta: peserta }, null, 1)], { type: 'application/json' }), nama);
+}
+async function kirimEksporPeserta(rows, nama, fmt, opsi) {
+  if (fmt === 'json') return unduhJsonPeserta(rows, nama + '.json');
+  if (fmt === 'pdf') return pesertaPdf(rows, nama + '.pdf', opsi);
+  if (fmt === 'docx') return pesertaDocx(rows, nama + '.docx', opsi);
+  return pesertaExcel(rows, nama + '.xlsx', opsi);
 }
 async function eksporSusulan(fmt) {
   const mp = $('suMapel').value || '';
   const d = await api('cbtSusulan', { op: 'ekspor', mapel: mp });
   if (!d.baris.length) return kabar('Belum ada siswa terkonfirmasi untuk diekspor' + (mp ? ' pada mapel ' + mp : '') + '.');
-  const rows = barisUnified(d, 'SUSULAN');
-  const sufiks = mp ? '_' + mp.replace(/[^\w]+/g, '-') : '';
-  if (fmt === 'json') { unduhJsonPeserta(rows, 'SUSULAN', 'Peserta_Susulan' + sufiks + '.json'); return kabar(rows.length + ' siswa diekspor (JSON)' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.'); }
-  await muatPustaka('xlsx', () => !!window.XLSX); unduhExcelPeserta(rows, 'Peserta_Susulan' + sufiks + '.xlsx'); kabar(rows.length + ' siswa diekspor (Excel)' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.');
+  const rows = barisUnified(d, 'SUSULAN'), sufiks = mp ? '_' + mp.replace(/[^\w]+/g, '-') : '';
+  await kirimEksporPeserta(rows, 'Peserta_Susulan' + sufiks, fmt, { judul: 'DAFTAR PESERTA UJIAN SUSULAN', meta: (mp ? 'Mapel: ' + mp : 'Semua mapel') + ' · ' + rows.length + ' siswa · Dicetak ' + tglCetak() });
+  kabar(rows.length + ' siswa susulan diekspor (' + fmt.toUpperCase() + ')' + (mp ? ' · mapel ' + mp : ' · semua mapel') + '.');
 }
 async function unduhTemplateSusulan() {
-  await muatPustaka('xlsx', () => !!window.XLSX);
   const contoh = [
-    { NIS: '262710003', NISN: '0112200161', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.1', MAPEL: 'Matematika, Fisika', JENIS: 'SUSULAN', NILAI: '', ALASAN: 'Sakit' },
-    { NIS: '262710015', NISN: '', NAMA: 'NAMA SISWA (contoh — hapus)', KELAS: 'X.2', MAPEL: 'Matematika', JENIS: 'REMEDIAL', NILAI: '62', ALASAN: 'Nilai di bawah KKM' }
+    { NIS: '262710003', NISN: '0112200161', NAMA: 'NAMA LENGKAP SISWA', KELAS: 'X.1', MAPEL: 'Matematika, Fisika, B. Inggris', JENIS: 'SUSULAN', NILAI: '', ALASAN: 'Sakit (contoh — hapus baris ini)' },
+    { NIS: '', NISN: '', NAMA: 'NAMA SISWA KEDUA', KELAS: 'XI.3', MAPEL: 'Sejarah, PKN', JENIS: 'SUSULAN', NILAI: '', ALASAN: 'Izin keluarga (contoh — hapus baris ini)' },
+    { NIS: '262710015', NISN: '', NAMA: 'NAMA SISWA KETIGA', KELAS: 'X.2', MAPEL: 'Matematika', JENIS: 'REMEDIAL', NILAI: '62', ALASAN: 'Nilai di bawah KKM (contoh — hapus baris ini)' }
   ];
-  unduhExcelPeserta(contoh, 'Template_Susulan_Remedial.xlsx', true);
+  await pesertaExcel(contoh, 'Template_Susulan_Remedial.xlsx', { judul: 'TEMPLATE — PESERTA UJIAN SUSULAN & REMEDIAL', meta: 'Hapus baris contoh, isi data Anda · ' + NAMA_SEKOLAH, contoh: true });
+  kabar('Template kosong (berdesain) diunduh.');
+}
+async function eksporSemuaAdmin(fmt) {
+  const [ds, dr] = await Promise.all([api('cbtSusulan', { op: 'ekspor', mapel: '' }), api('cbtRemedial', { op: 'ekspor', mapel: '' })]);
+  const rows = barisUnified(ds, 'SUSULAN').concat(barisUnified(dr, 'REMEDIAL'));
+  if (!rows.length) return kabar('Belum ada data susulan/remedial terkonfirmasi untuk diekspor.');
+  rows.sort((a, b) => String(a.JENIS).localeCompare(String(b.JENIS)) || String(a.MAPEL).localeCompare(String(b.MAPEL)) || String(a.KELAS).localeCompare(String(b.KELAS)) || String(a.NAMA).localeCompare(String(b.NAMA)));
+  await kirimEksporPeserta(rows, 'Rekap_Susulan_Remedial_SEMUA', fmt, { judul: 'REKAP PESERTA UJIAN SUSULAN & REMEDIAL', meta: 'Semua mapel · ' + rows.length + ' baris · Dicetak ' + tglCetak() });
+  kabar('Export SEMUA data (' + fmt.toUpperCase() + '): ' + rows.length + ' baris.');
 }
 
 /* ------------------------------ KEHADIRAN (ABSENSI PENGAWAS) ------------------------------ */
@@ -3861,7 +3976,8 @@ const PUSTAKA = {
   vfs: ['https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js', 'https://unpkg.com/pdfmake@0.2.10/build/vfs_fonts.js'],
   mammoth: ['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js', 'https://unpkg.com/mammoth@1.6.0/mammoth.browser.min.js'],
   jszip: ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'],
-  xlsx: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js']
+  xlsx: ['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'],
+  exceljs: ['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', 'https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js']
 };
 async function muatPustaka(nama, cek) {
   if (cek()) return;
@@ -8628,4 +8744,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 901908 -->
+<!-- AKHIR BERKAS Guru · 913408 -->
