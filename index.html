@@ -7105,8 +7105,21 @@ async function bukaMonitorTV() {
     #tvWall .tvstat b{display:block;font-size:22px}
     #tvWall .tvstat .on{color:#86EFAC}#tvWall .tvstat .kunci{color:#FCA5A5}
     #tvWall .tvtutup{background:#1C3B2E;border:1px solid #2F5E49;color:#E8F2EC;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
-    #tvWall .tvgrid{flex:1;display:grid;gap:10px;padding:12px 16px;overflow:hidden;grid-auto-rows:1fr}
-    #tvWall .rk{background:#0F1F18;border:1px solid #21402F;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:0}
+    #tvWall .tvgrid{flex:1;display:grid;gap:10px;padding:12px 16px;overflow:hidden;min-height:0;min-width:0}
+    #tvWall .rk{background:#0F1F18;border:1px solid #21402F;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0;overflow:hidden}
+    /* Penskalaan kepadatan agar seluruh ruang muat 1 layar tanpa terpotong / meluber ke samping */
+    #tvWall .tvgrid.padat{gap:8px;padding:10px 12px}
+    #tvWall .tvgrid.padat .rk{padding:9px 11px;gap:4px;border-radius:10px}
+    #tvWall .tvgrid.padat .rk h3{font-size:14px}
+    #tvWall .tvgrid.padat .rk .tmr{font-size:21px}
+    #tvWall .tvgrid.padat .rk .baris{font-size:11.5px;gap:6px}
+    #tvWall .tvgrid.padat2{gap:6px;padding:8px 10px}
+    #tvWall .tvgrid.padat2 .rk{padding:7px 9px;gap:3px;border-radius:9px}
+    #tvWall .tvgrid.padat2 .rk h3{font-size:12.5px}
+    #tvWall .tvgrid.padat2 .rk .tmr{font-size:16px}
+    #tvWall .tvgrid.padat2 .rk .tmr.abu{font-size:13px}
+    #tvWall .tvgrid.padat2 .rk .baris{font-size:10px;gap:4px}
+    #tvWall .tvgrid.padat2 .rk .bar{height:4px}
     #tvWall .rk.kunci{border-color:#B4302B;box-shadow:0 0 0 2px rgba(180,48,43,.35)}
     #tvWall .rk h3{margin:0;font-size:16px;font-weight:800;line-height:1.15;white-space:normal;word-break:break-word;color:#F0FBF5}
     #tvWall .rk .tmr{font-variant-numeric:tabular-nums;font-size:28px;font-weight:800;letter-spacing:.01em}
@@ -7202,11 +7215,22 @@ function gambarTV() {
   const ruang = Object.keys(R).sort((a, b) => rnum(a) - rnum(b) || a.localeCompare(b, 'id')).map(k => R[k]);   // urut Ruang 1,2,3… (numerik)
   const totOn = ruang.reduce((a, r) => a + r.online, 0), totKn = ruang.reduce((a, r) => a + r.kunci, 0);
   document.getElementById('tvOn').textContent = totOn; document.getElementById('tvNR').textContent = ruang.length; document.getElementById('tvKn').textContent = totKn;
-  // kolom grid agar muat 1 layar (maks ~20): akar dari jumlah ruang
-  const n = ruang.length, kol = n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5;
-  grid.style.gridTemplateColumns = 'repeat(' + kol + ',1fr)';
-  if (!n) { grid.innerHTML = '<div class="tvkosong">Belum ada peserta aktif pada ruang mana pun. Impor penempatan ruang (tab Siswa) dan mulai ujian.</div>'; }
-  else grid.innerHTML = ruang.slice(0, 20).map(function (r) {
+  // Tata letak: SELURUH ruang muat dalam 1 layar tanpa terpotong / meluber ke samping.
+  // Kolom & baris mengikuti rasio layar; keduanya minmax(0,1fr) agar kartu boleh menyusut (bukan memaksa lebar).
+  const n = ruang.length;
+  const rect = grid.getBoundingClientRect();
+  const ar = Math.max(0.5, (rect.width || window.innerWidth) / (rect.height || (window.innerHeight - 120)));
+  let kol = Math.max(1, Math.min(n || 1, Math.round(Math.sqrt((n || 1) * ar))));
+  let rows = Math.ceil((n || 1) / kol);
+  while (kol > 1 && Math.ceil(n / (kol - 1)) === rows) kol--;        // buang kolom yang tak menambah baris (hindari kolom kosong)
+  rows = Math.ceil((n || 1) / kol);
+  grid.style.gridTemplateColumns = 'repeat(' + kol + ', minmax(0,1fr))';
+  grid.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0,1fr))';
+  grid.classList.toggle('padat', n > 9 && n <= 20);
+  grid.classList.toggle('padat2', n > 20);
+  const padat = n > 12, sangat = n > 20;                            // sesuaikan isi kartu agar tetap terbaca & tidak terpotong
+  if (!n) { grid.style.gridTemplateRows = ''; grid.innerHTML = '<div class="tvkosong">Belum ada peserta aktif pada ruang mana pun. Impor penempatan ruang (tab Siswa) dan mulai ujian.</div>'; }
+  else grid.innerHTML = ruang.map(function (r) {
     const prog = r.total ? Math.round((r.selesai / r.total) * 100) : 0;
     const tmr = r.kerja ? `<div class="tmr" data-end="${r.endMin}">${_tvHMS(Math.round((r.endMin - now) / 1000))}</div>`
       : `<div class="tmr abu">${r.selesai === r.total ? 'Selesai' : 'Menunggu'}</div>`;
@@ -7214,9 +7238,9 @@ function gambarTV() {
       ${tmr}
       <div class="bar"><i style="width:${prog}%"></i></div>
       <div class="baris"><span class="pil">👤 <b>${r.online}</b>/${r.total} online</span><span class="pil">✍️ <b>${r.kerja}</b> kerja</span><span class="pil">✅ <b>${r.selesai}</b> selesai</span>${r.kunci ? `<span class="pil k">🔒 <b>${r.kunci}</b> terkunci</span>` : ''}${r.pel ? `<span class="pil warn">⚠ <b>${r.flag}</b> siswa · ${r.pel} pelanggaran</span>` : ''}</div>
-      ${(notifRuang[r.nama] && notifRuang[r.nama].length) ? '<div class="rknotif">' + notifRuang[r.nama].slice(0, 4).map(k => `<div class="nt">⚠ ${jamDetikDari(k.t).slice(0, 5)} <b>${teks(k.nama)}</b> · ${teks(k.label)}</div>`).join('') + (notifRuang[r.nama].length > 4 ? `<div class="nt lain">+${notifRuang[r.nama].length - 4} kejadian lagi…</div>` : '') + '</div>' : ''}
-      <div class="klik">👆 klik ruang untuk detail pelanggaran per siswa</div></div>`;
-  }).join('') + (n > 20 ? `<div class="tvkosong" style="grid-column:1/-1">+${n - 20} ruang lagi (ditampilkan 20 teratas)</div>` : '');
+      ${(!sangat && notifRuang[r.nama] && notifRuang[r.nama].length) ? '<div class="rknotif">' + notifRuang[r.nama].slice(0, padat ? 2 : 4).map(k => `<div class="nt">⚠ ${jamDetikDari(k.t).slice(0, 5)} <b>${teks(k.nama)}</b> · ${teks(k.label)}</div>`).join('') + (notifRuang[r.nama].length > (padat ? 2 : 4) ? `<div class="nt lain">+${notifRuang[r.nama].length - (padat ? 2 : 4)} lagi…</div>` : '') + '</div>' : ''}
+      ${padat ? '' : '<div class="klik">👆 klik ruang untuk detail pelanggaran per siswa</div>'}</div>`;
+  }).join('');
   grid.querySelectorAll('.rk[data-room]').forEach(el => el.onclick = () => bukaRuangDetail(el.dataset.room));
   if (MON._ruangPop) isiRuangPop(MON._ruangPop);                    // segarkan pop-up jika sedang terbuka
   const kk = (MON.d.kejadian || []).slice(0, 12).map(k => '• ' + jamDetikDari(k.t) + ' ' + teks(k.nama) + ' — ' + teks(k.label)).join('   ');
