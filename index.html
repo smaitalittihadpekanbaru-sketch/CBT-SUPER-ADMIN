@@ -592,6 +592,12 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
         <h3 id="sJudul">Soal</h3>
         <div class="aksi" style="margin:4px 0 10px"><button class="tombol kecil" id="btnTambahSoal">+ Tambah soal</button><button class="tombol kecil" id="btnBahas">📖 Pratinjau &amp; bahas soal</button><button class="tombol netral kecil" id="btnPrediksiSoal" title="Prediksi soal sulit sebelum ujian & analisis butir setelah ujian">📊 Prediksi & analisis soal</button>
           <button class="tombol netral kecil" id="btnHapusPilih">Hapus terpilih</button><button class="tombol bahaya kecil" id="btnHapusSemua">Hapus semua soal ujian ini</button></div>
+        <div class="aksi" style="margin:0 0 12px;background:var(--kertas-2);padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:13px">⚖️ Bobot semua soal:</b>
+          <input type="number" id="sBobotSemua" min="0.1" step="0.1" value="1" style="width:90px">
+          <button class="tombol kecil" id="btnBobotSemua">Terapkan ke semua soal</button>
+          <span class="ket" style="margin:0">Mengatur bobot yang sama untuk semua soal. Nilai tetap skala 100 (per jumlah jawaban); setelah itu klik "Hitung ulang nilai".</span>
+        </div>
         <div class="aksi naskah" style="margin:0 0 12px;background:var(--kertas-2);padding:8px 10px;border-radius:10px">
           <b style="font-size:13px">Unduh naskah siap cetak:</b>
           <select id="sNaskahVersi" style="width:auto"><option value="soal">Naskah soal (untuk siswa)</option><option value="kunci">Naskah + kunci &amp; pembahasan (guru)</option><option value="lembarKunci">Kunci jawaban saja</option></select>
@@ -1961,6 +1967,14 @@ async function hapusSoal(semua) {
 }
 $('btnHapusPilih').onclick = () => hapusSoal(false);
 $('btnHapusSemua').onclick = () => hapusSoal(true);
+$('btnBobotSemua').onclick = () => tombolProses($('btnBobotSemua'), 'Menyimpan…', async () => {
+  if (!$('sUjian').value) return kabar('Pilih ujian dulu.');
+  const b = Number($('sBobotSemua').value);
+  if (!isFinite(b) || b <= 0) return kabar('Bobot harus angka lebih dari 0.');
+  if (!await tanya('Terapkan bobot ke semua soal?', '<p>Semua soal pada ujian ini akan diberi bobot <b>' + b + '</b>.</p><p>Nilai tetap skala 100 (per jumlah jawaban). Setelah ini, klik <b>Hitung ulang nilai</b> agar nilai siswa diperbarui.</p>', 'Terapkan')) return;
+  try { const d = await api('cbtSoal', { op: 'bobotSemua', exam_id: $('sUjian').value, bobot: b }); kabar(d.pesan); await muatSoal(); }
+  catch (e) { pesan('sPesan', e.message); }
+});
 
 /* ------------------------------ SISWA ------------------------------ */
 async function muatSiswaLama() {
@@ -8793,4 +8807,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 915009 -->
+<!-- AKHIR BERKAS Guru · 917057 -->
