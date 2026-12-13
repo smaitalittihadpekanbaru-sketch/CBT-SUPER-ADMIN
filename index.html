@@ -634,7 +634,8 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <input type="text" id="siCari" placeholder="Cari nama, NISN, atau kelas…" style="max-width:280px">
           <button class="tombol netral kecil" id="btnImporRuang" title="Impor penempatan ruang tes + siswa dari Excel/JSON; terhubung otomatis ke Pemantauan">⬆ Impor Ruang &amp; Siswa</button>
           <button class="tombol netral kecil" id="btnRekapSiswaXlsx" title="Unduh rekap siswa terbaru (Excel) lengkap dengan kelas & jurusan">⬇ Rekap Siswa (Excel)</button>
-          <button class="tombol netral kecil" id="btnGabungAkun" title="Gabungkan akun siswa dengan nama sama menjadi satu akun — seluruh hasil ujian dipindahkan, tidak hilang">👥 Gabungkan akun duplikat</button>
+          <button class="tombol kecil" id="btnGabungSemua" title="Gabungkan SEMUA akun nama-sama sekaligus secara otomatis (akun utama = yang paling banyak hasilnya). Cepat, seluruh jawaban siswa aman & tergabung.">⚡ Gabung semua akun</button>
+          <button class="tombol netral kecil" id="btnGabungAkun" title="Gabungkan manual — pilih sendiri akun utama tiap grup. Seluruh hasil ujian dipindahkan, tidak hilang.">👥 Gabung manual (pilih utama)</button>
           <button class="tombol bahaya kecil" id="btnHapusPermanen" title="Hapus permanen akun siswa yang dicentang beserta seluruh hasilnya (siswa keluar) — tidak dapat dibatalkan">🗑 Hapus permanen</button>
           <span style="flex:1"></span>
           <span class="ket">Pindahkan yang dicentang ke</span><select id="siPindahKe" style="width:auto"></select><button class="tombol netral kecil" id="btnPindahKelas">Pindahkan</button>
@@ -4296,21 +4297,35 @@ async function bukaGabungAkun() {
   await dialog({
     judul: '👥 Gabungkan akun duplikat', tombol: 'Gabungkan semua', lebar: 720, isi: isi,
     kerja: async () => {
-      let total = 0;
+      const rencana = [];
       for (let gi = 0; gi < d.grup.length; gi++) {
         const g = d.grup[gi], keeper = (document.querySelector('input[name="keeper' + gi + '"]:checked') || {}).value;
         if (!keeper) continue;
         const dups = g.map(s => s.nisn).filter(n => n !== keeper);
-        if (!dups.length) continue;
-        const r = await api('cbtSiswa', { op: 'gabung', keeper: keeper, dups: dups });
-        total += (r.ringkas && r.ringkas.sesi) || 0;
+        if (dups.length) rencana.push({ keeper: keeper, dups: dups });
       }
-      kabar('Akun duplikat digabungkan. ' + total + ' hasil ujian dipindahkan ke akun utama.');
+      if (!rencana.length) return kabar('Tidak ada akun yang dipilih.');
+      const r = await api('cbtSiswa', { op: 'gabungBanyak', rencana: rencana });  // satu kali proses di server (cepat)
+      kabar(r.pesan);
       await muatSiswa();
     }
   });
 }
 if ($('btnGabungAkun')) $('btnGabungAkun').onclick = () => bukaGabungAkun();
+
+/* ---- Gabung SEMUA akun duplikat sekaligus (otomatis, cepat) ---- */
+if ($('btnGabungSemua')) $('btnGabungSemua').onclick = () => tombolProses($('btnGabungSemua'), 'Memeriksa…', async () => {
+  let d; try { d = await api('cbtSiswa', { op: 'duplikat' }); } catch (e) { return kabar(e.message); }
+  if (!d.jumlah) return kabar('Tidak ada akun duplikat (nama sama). 👍');
+  const totalAkun = d.grup.reduce((s, g) => s + g.length, 0), totalHapus = totalAkun - d.jumlah;
+  if (!await tanya('Gabung semua akun duplikat?', `<p>Ditemukan <b>${d.jumlah} grup</b> akun bernama sama (<b>${totalAkun} akun</b>).</p>
+    <p>Semua akan digabung otomatis: tiap grup menjadi <b>satu akun utama</b> (dipilih yang <b>paling banyak hasil ujiannya</b>), dan <b>${totalHapus} akun duplikat</b> dihapus.</p>
+    <p class="ket">Seluruh jawaban &amp; hasil ujian dipindahkan ke akun utama — aman, tidak ada yang hilang. Diproses sekaligus di server (cepat).</p>`, '⚡ Gabung semua sekarang')) return;
+  try {
+    const r = await api('cbtSiswa', { op: 'gabungSemua' });
+    kabar(r.pesan); await muatSiswa();
+  } catch (e) { kabar(e.message); }
+});
 
 /* ---- Hapus permanen akun (siswa keluar) ---- */
 if ($('btnHapusPermanen')) $('btnHapusPermanen').onclick = () => tombolProses($('btnHapusPermanen'), 'Menghapus…', async () => {
@@ -9323,4 +9338,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 960579 -->
+<!-- AKHIR BERKAS Guru · 972976 -->
