@@ -426,6 +426,7 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
     <button data-t="bank" id="tabBank">📦 Bank Paket Soal</button>
     <button data-t="siswa">Siswa</button>
     <button data-t="pantau">Pemantauan</button>
+    <button data-t="lapkeg">📑 Laporan Kegiatan</button>
     <button data-t="susulan">📝 Susulan</button>
     <button data-t="remedial">📘 Remedial</button>
     <button data-t="monitor" id="tabMonitor">🛰 Monitor Ujian</button>
@@ -632,6 +633,9 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           <select id="siFilter" style="width:auto"></select>
           <input type="text" id="siCari" placeholder="Cari nama, NISN, atau kelas…" style="max-width:280px">
           <button class="tombol netral kecil" id="btnImporRuang" title="Impor penempatan ruang tes + siswa dari Excel/JSON; terhubung otomatis ke Pemantauan">⬆ Impor Ruang &amp; Siswa</button>
+          <button class="tombol netral kecil" id="btnRekapSiswaXlsx" title="Unduh rekap siswa terbaru (Excel) lengkap dengan kelas & jurusan">⬇ Rekap Siswa (Excel)</button>
+          <button class="tombol netral kecil" id="btnGabungAkun" title="Gabungkan akun siswa dengan nama sama menjadi satu akun — seluruh hasil ujian dipindahkan, tidak hilang">👥 Gabungkan akun duplikat</button>
+          <button class="tombol bahaya kecil" id="btnHapusPermanen" title="Hapus permanen akun siswa yang dicentang beserta seluruh hasilnya (siswa keluar) — tidak dapat dibatalkan">🗑 Hapus permanen</button>
           <span style="flex:1"></span>
           <span class="ket">Pindahkan yang dicentang ke</span><select id="siPindahKe" style="width:auto"></select><button class="tombol netral kecil" id="btnPindahKelas">Pindahkan</button>
         </div>
@@ -692,7 +696,73 @@ sup.rm-sup,sub.rm-sub{font-size:.72em;line-height:0}
           </span>
         </div>
         <p class="ket" style="margin:0 0 8px">No · NIS/NISN · Nama lengkap · Kelas · Nilai ujian · Keterangan. Transfer menulis <b>langsung</b> ke tab Susulan/Remedial (terkonfirmasi, bisa dibatalkan di sana).</p>
-        <div class="gulir"><table id="tabelNilai"><thead><tr><th>No</th><th>NIS/NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Nilai Ujian</th><th>Keterangan</th></tr></thead><tbody></tbody></table></div>
+        <div class="gulir"><table id="tabelNilai"><thead><tr><th>No</th><th>NIS/NISN</th><th>Nama Lengkap</th><th>Kelas</th><th>Nilai Ujian</th><th>Keterangan</th><th title="Tandai siswa yang mengikuti ujian PAPER karena kecurangan fatal (joki)">Joki / Paper</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- ---- LAPORAN KEGIATAN CBT (SAS) ---- -->
+    <div id="tLapKeg" class="sembunyi">
+      <div class="kartu blok">
+        <h3 style="margin-top:0">📑 Laporan Kegiatan CBT</h3>
+        <p class="ket">Analisa &amp; laporan pelaksanaan ujian (mis. <b>SAS — Sumatif Akhir Semester</b>) berdasarkan <b>rentang tanggal</b> dan <b>jenis ujian</b>. Dapat diunduh sebagai <b>Excel</b>, <b>Word</b>, <b>PDF</b> (format Laporan Kegiatan, disesuaikan dengan konsep SAS), serta <b>JSON</b> untuk diolah di aplikasi sekretaris.</p>
+        <div class="grid-form" style="align-items:end">
+          <div><label>Jenis ujian</label><select id="lkKategori">
+            <option value="SAS" selected>SAS — Sumatif Akhir Semester (Final Test)</option>
+            <option value="STS">STS — Sumatif Tengah Semester (Mid Test)</option>
+            <option value="Daily Test">Ulangan Harian (Daily Test)</option>
+            <option value="UTBK">UTBK</option><option value="TKA">TKA</option>
+            <option value="SEMUA">Semua jenis</option>
+          </select></div>
+          <div><label>Dari tanggal</label><input type="date" id="lkDari"></div>
+          <div><label>Sampai tanggal</label><input type="date" id="lkSampai"></div>
+          <div class="aksi" style="margin:0"><button class="tombol" id="btnLkMuat">Muat laporan</button></div>
+        </div>
+        <div style="margin-top:10px">
+          <label style="display:flex;justify-content:space-between;align-items:center">Pilih ujian yang disertakan <span class="ket" id="lkHitungUjian"></span></label>
+          <div id="lkDaftarUjian" class="gulir" style="max-height:170px;border:1px solid var(--garis);border-radius:8px;padding:8px;background:#fff"><span class="ket">Pilih jenis &amp; tanggal, lalu "Muat laporan".</span></div>
+        </div>
+      </div>
+
+      <div id="lkHasil" class="sembunyi">
+        <div class="angka" id="lkAngka"></div>
+        <div class="kartu blok">
+          <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+            <h3 style="margin:0;font-size:15px">📊 Rekap per ujian</h3>
+            <span class="aksi" style="margin:0">
+              <button class="tombol netral kecil" id="btnLkXlsx">⬇ Excel</button>
+              <button class="tombol netral kecil" id="btnLkDocx">⬇ Word</button>
+              <button class="tombol netral kecil" id="btnLkPdf">⬇ PDF</button>
+              <button class="tombol netral kecil" id="btnLkJson" title="Data terstruktur untuk aplikasi sekretaris">⬇ JSON</button>
+            </span>
+          </div>
+          <div class="gulir"><table id="tabelLapKeg"><thead><tr><th>No</th><th>Ujian</th><th>Mapel</th><th>Kelas</th><th>Tanggal</th><th>KKM</th><th>Terdaftar</th><th>Hadir</th><th>Belum</th><th>Tuntas</th><th>Remedial</th><th>Joki</th><th>Pelanggaran</th><th>Rata</th><th>Min</th><th>Maks</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="kartu blok">
+          <h3 style="margin-top:0;font-size:15px">📎 Lampiran rinci</h3>
+          <p class="ket" style="margin:0 0 8px">Seluruh detail aktivitas ujian — ikut diunduh ke Excel (tiap lampiran satu sheet), Word, PDF, dan JSON.</p>
+          <div id="lkLampiran"></div>
+        </div>
+        <div class="kartu blok">
+          <h3 style="margin-top:0;font-size:15px">📝 Isi Laporan (dapat disunting sebelum diunduh Word/PDF)</h3>
+          <p class="ket">Teks berikut mengikuti <b>format Laporan Kegiatan</b> (LPJ) dan sudah disesuaikan untuk SAS. Sunting sesuai kebutuhan; data statistik terisi otomatis.</p>
+          <div class="grid-form">
+            <div><label>Judul laporan</label><input type="text" id="lkJudul"></div>
+            <div><label>Kota / tempat</label><input type="text" id="lkKota"></div>
+            <div><label>Tanggal laporan</label><input type="date" id="lkTglLaporan"></div>
+            <div><label>Tahun pelajaran</label><input type="text" id="lkTapel" placeholder="2025/2026"></div>
+          </div>
+          <label>A. Latar Belakang</label><textarea id="lkLatar" rows="3"></textarea>
+          <label>B. Maksud dan Tujuan</label><textarea id="lkTujuan" rows="3"></textarea>
+          <label>C. Kendala / Hambatan</label><textarea id="lkKendala" rows="2"></textarea>
+          <label>D. Solusi / Tindak Lanjut</label><textarea id="lkSolusi" rows="2"></textarea>
+          <label>E. Kesimpulan &amp; Saran</label><textarea id="lkSaran" rows="2"></textarea>
+          <div class="grid-form" style="margin-top:8px">
+            <div><label>Ketua Panitia / Proktor</label><input type="text" id="lkKetua" placeholder="Nama"></div>
+            <div><label>Sekretaris</label><input type="text" id="lkSekretaris" placeholder="Nama"></div>
+            <div><label>Kepala Sekolah</label><input type="text" id="lkKepala"></div>
+            <div><label>NIP Kepala Sekolah</label><input type="text" id="lkNipKepala"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1241,7 +1311,7 @@ async function bukaDasbor(d) {
 }
 
 /* ------------------------------ TAB ------------------------------ */
-const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', susulan: 'tSusulan', remedial: 'tRemedial', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
+const TAB = { ujian: 'tUjian', buat: 'tBuat', soal: 'tSoal', bank: 'tBank', siswa: 'tSiswa', absen: 'tAbsen', pantau: 'tPantau', lapkeg: 'tLapKeg', susulan: 'tSusulan', remedial: 'tRemedial', monitor: 'tMonitor', guru: 'tGuru', rekap: 'tRekap', wali: 'tWali', tryout: 'tTryout', akun: 'tAkun' };
 // Pisahkan tempat: "Jadwal Ujian" = daftar jadwal fix (link, jadwal harian, daftar ujian); "Buat Jadwal" = form pembuatan.
 (function () { const b = $('tBuat'), f = $('kartuBuatJadwal'); if (b && f && f.parentNode !== b) b.appendChild(f); })();
 $('tabs').onclick = e => {
@@ -1260,6 +1330,7 @@ function pilihTab(t) {
   if (t === 'susulan') bukaSusulan().catch(e => kabar(e.message));
   if (t === 'remedial') bukaRemedial().catch(e => kabar(e.message));
   if (t === 'pantau') { muatUjian().catch(() => { }).then(() => muatPantau()).catch(e => kabar(e.message)); jadwalPantau(); jadwalRingkas(); }   // daftar ujian ikut diperbarui
+  if (t === 'lapkeg') bukaLapKeg().catch(e => kabar(e.message));
   if (t === 'guru') muatGuru().catch(e => pesan('gPesan', e.message));
   if (t === 'rekap') { siapkanRekap(); siapkanRekap531(); siapkanRekapSesi(); }
   if (t === 'wali') bukaWali();
@@ -2058,22 +2129,38 @@ function barisNilaiPantau(d) {
     if (x.total > 0) tags.push('kecurangan');
     if (x.status === 'Terminated' || x.status === 'In Progress') tags.push(x.status === 'In Progress' ? 'sedang ujian' : 'susulan');
     if (selesai && kkm != null && isFinite(Number(x.nilai_persen)) && Number(x.nilai_persen) < kkm) tags.push('remedial');
+    const joki = x.catatanKhusus && x.catatanKhusus.jenis === 'joki_paper';
+    if (joki) tags.unshift('ujian paper (joki)');
     if (!tags.length && selesai) tags.push('tuntas');
-    out.push({ nisn: String(x.nisn), nama: x.nama, kelas: x.kelas, nilai: selesai ? nilai : '—', tags: tags });
+    out.push({ nisn: String(x.nisn), nama: x.nama, kelas: x.kelas, nilai: joki ? 'Paper' : (selesai ? nilai : '—'), tags: tags, joki: joki });
   });
-  (d.belum || []).forEach(function (sw) { out.push({ nisn: String(sw.nisn), nama: sw.nama, kelas: sw.kelas, nilai: '—', tags: ['susulan'] }); });
+  (d.belum || []).forEach(function (sw) {
+    const joki = sw.catatanKhusus && sw.catatanKhusus.jenis === 'joki_paper';
+    out.push({ nisn: String(sw.nisn), nama: sw.nama, kelas: sw.kelas, nilai: joki ? 'Paper' : '—', tags: joki ? ['ujian paper (joki)'] : ['susulan'], joki: joki });
+  });
   out.sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.nama).localeCompare(String(b.nama)));
   return out;
 }
 function gambarNilaiPantau(d) {
-  const warna = { kecurangan: 'merah', susulan: 'biru', remedial: 'kuning', 'sedang ujian': '', tuntas: 'hijau' };
+  const warna = { kecurangan: 'merah', susulan: 'biru', remedial: 'kuning', 'sedang ujian': '', tuntas: 'hijau', 'ujian paper (joki)': 'merah' };
   const rows = barisNilaiPantau(d);
   PANTAU._nilai = rows;
   $('tabelNilai').querySelector('tbody').innerHTML = rows.map((r, i) =>
-    `<tr><td>${i + 1}</td><td>${teks(r.nisn)}</td><td><b>${teks(r.nama)}</b></td><td>${teks(r.kelas)}</td><td style="white-space:nowrap"><b>${teks(String(r.nilai))}</b></td>
-     <td>${r.tags.map(t => `<span class="tanda ${warna[t] || ''}">${t}</span>`).join(' ')}</td></tr>`).join('') ||
-    '<tr><td colspan="6" class="ket">Belum ada data.</td></tr>';
+    `<tr${r.joki ? ' class="langgar"' : ''}><td>${i + 1}</td><td>${teks(r.nisn)}</td><td><b>${teks(r.nama)}</b></td><td>${teks(r.kelas)}</td><td style="white-space:nowrap"><b>${teks(String(r.nilai))}</b></td>
+     <td>${r.tags.map(t => `<span class="tanda ${warna[t] || ''}">${t}</span>`).join(' ')}</td>
+     <td style="white-space:nowrap"><button class="tombol ${r.joki ? 'netral ' : ''}kecil" data-joki="${teks(r.nisn)}" data-on="${r.joki ? 1 : 0}" title="${r.joki ? 'Batalkan tanda joki' : 'Tandai: ujian paper karena joki (kecurangan fatal)'}">${r.joki ? '✓ Joki — batalkan' : '⚑ Tandai joki'}</button></td></tr>`).join('') ||
+    '<tr><td colspan="7" class="ket">Belum ada data.</td></tr>';
 }
+$('tabelNilai').onclick = async e => {
+  const b = e.target.closest('button[data-joki]'); if (!b) return;
+  if (!$('pUjian').value) return kabar('Pilih ujian dulu.');
+  const on = b.dataset.on === '1', nisn = b.dataset.joki;
+  if (!on && !await tanya('Tandai Ujian Paper (Joki)?', `<p>Tandai siswa <b>${teks(nisn)}</b> mengikuti <b>ujian paper</b> karena kecurangan fatal (joki)?</p><p class="ket">Tanda ini muncul di Nilai Siswa dan dihitung pada Laporan Kegiatan.</p>`, 'Tandai')) return;
+  tombolProses(b, '…', async () => {
+    try { const r = await api('cbtCatatan', { exam_id: $('pUjian').value, op: on ? 'hapus' : 'set', nisn: [nisn], jenis: 'joki_paper' }); kabar(r.pesan); await muatPantau(); }
+    catch (er) { kabar(er.message); }
+  });
+};
 async function transferPantau(jenis) {
   if (!$('pUjian').value) return kabar('Pilih ujian dulu.');
   const label = jenis === 'susulan' ? 'Susulan' : 'Remedial';
@@ -4083,6 +4170,9 @@ function bacaPilihKelas(wadah) { return Array.from(wadah.querySelectorAll('input
 async function muatSiswa() {
   const [d] = await Promise.all([api('cbtSiswa', { op: 'daftar' }), muatKelas()]);
   SISWA = d.siswa;
+  const adm = USER.role === 'Admin';
+  if ($('btnGabungAkun')) $('btnGabungAkun').classList.toggle('sembunyi', !adm);
+  if ($('btnHapusPermanen')) $('btnHapusPermanen').classList.toggle('sembunyi', !adm);
   $('siTingkat').textContent = 'Pilih kelas, lalu tempel satu baris per siswa: NISN, Nama (boleh disalin langsung dari Excel). Bila baris berisi kolom kelas (NISN, Nama, Kelas), kelas di baris itu yang dipakai. NISN yang sudah ada akan diperbarui.' +
     (USER.role === 'Admin' ? '' : ' Anda mengelola kelas tingkat ' + d.tingkat.join(', ') + '.');
   const opsi = '<option value="">— pilih kelas —</option>' + KELAS.map(k => `<option>${teks(k.kelas)}</option>`).join('');
@@ -4154,6 +4244,83 @@ $('btnPindahKelas').onclick = () => tombolProses($('btnPindahKelas'), 'Memindahk
   if (!nisn.length) return kabar('Centang siswa yang akan dipindahkan.');
   if (!$('siPindahKe').value) return kabar('Pilih kelas tujuan.');
   try { const d = await api('cbtSiswa', { op: 'pindah', nisn: nisn, kelas: $('siPindahKe').value }); kabar(d.pesan); await muatSiswa(); } catch (e) { kabar(e.message); }
+});
+
+/* ---- Rekap siswa terbaru (Excel) lengkap kelas + jurusan ---- */
+function tingkatDari(kelas) { const m = String(kelas || '').toUpperCase().match(/\b(XII|XI|X|12|11|10)\b/); if (!m) return ''; return { '12': 'XII', '11': 'XI', '10': 'X' }[m[1]] || m[1]; }
+async function rekapSiswaExcel() {
+  const f = $('siFilter').value, c = $('siCari').value.trim().toLowerCase();
+  const rows = (SISWA || []).filter(s => (!f || s.kelas === f) && (!c || (s.nisn + ' ' + s.nama + ' ' + s.kelas).toLowerCase().indexOf(c) >= 0))
+    .slice().sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.nama).localeCompare(String(b.nama)));
+  if (!rows.length) return kabar('Belum ada siswa untuk direkap.');
+  await muatPustaka('exceljs', () => !!window.ExcelJS);
+  const EJS = window.ExcelJS, wb = new EJS.Workbook(); wb.creator = 'CBT ' + NAMA_SEKOLAH;
+  const ws = wb.addWorksheet('REKAP SISWA', { views: [{ state: 'frozen', ySplit: 5 }] });
+  const KOL = [{ h: 'No', w: 6, c: 'center' }, { h: 'NISN', w: 18, c: 'center' }, { h: 'Nama Lengkap', w: 34, c: 'left' }, { h: 'Kelas', w: 14, c: 'center' }, { h: 'Tingkat', w: 10, c: 'center' }, { h: 'Jurusan', w: 14, c: 'center' }, { h: 'Status', w: 12, c: 'center' }, { h: 'Ruang', w: 12, c: 'center' }, { h: 'No. Meja', w: 10, c: 'center' }];
+  ws.columns = KOL.map(k => ({ width: k.w }));
+  const akhir = String.fromCharCode(64 + KOL.length);
+  ws.mergeCells('A1:' + akhir + '1'); const t1 = ws.getCell('A1'); t1.value = 'REKAP DATA SISWA';
+  t1.font = { bold: true, size: 15, color: { argb: 'FFFFFFFF' } }; t1.alignment = { horizontal: 'center', vertical: 'middle' };
+  t1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; ws.getRow(1).height = 28;
+  ws.mergeCells('A2:' + akhir + '2'); const t2 = ws.getCell('A2'); t2.value = NAMA_SEKOLAH;
+  t2.font = { bold: true, size: 11, color: { argb: 'FF14633A' } }; t2.alignment = { horizontal: 'center' };
+  ws.mergeCells('A3:' + akhir + '3'); const t3 = ws.getCell('A3'); t3.value = (f ? 'Kelas ' + f + ' · ' : '') + rows.length + ' siswa · Dicetak ' + tglCetak();
+  t3.font = { italic: true, size: 10, color: { argb: 'FF555555' } }; t3.alignment = { horizontal: 'center' }; ws.getRow(4).height = 6;
+  const hr = ws.getRow(5);
+  KOL.forEach((k, i) => { const cc = hr.getCell(i + 1); cc.value = k.h; cc.font = { bold: true, color: { argb: 'FFFFFFFF' } }; cc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; cc.alignment = { horizontal: 'center', vertical: 'middle' }; cc.border = _garisXLS(EJS, GARIS_H); });
+  hr.height = 20;
+  rows.forEach((s, idx) => {
+    const row = ws.getRow(6 + idx);
+    const vals = [idx + 1, s.nisn, s.nama, s.kelas, tingkatDari(s.kelas), s.jurusan || '', s.status, s.ruang || '', s.nomor_meja || ''];
+    vals.forEach((v, i) => { const cc = row.getCell(i + 1); cc.value = (v == null ? '' : v); cc.border = _garisXLS(EJS, GARIS_H); cc.alignment = { vertical: 'middle', horizontal: KOL[i].c, wrapText: i === 2 }; if (idx % 2 === 1) cc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_ZEBRA } }; });
+  });
+  ws.autoFilter = 'A5:' + akhir + '5';
+  const buf = await wb.xlsx.writeBuffer();
+  unduhBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Rekap_Siswa' + (f ? '_' + namaBerkas(f) : '') + '.xlsx');
+  kabar(rows.length + ' siswa direkap ke Excel.');
+}
+if ($('btnRekapSiswaXlsx')) $('btnRekapSiswaXlsx').onclick = () => tombolProses($('btnRekapSiswaXlsx'), 'Menyiapkan…', () => rekapSiswaExcel().catch(e => kabar(e.message)));
+
+/* ---- Gabungkan akun duplikat (nama sama) → 1 akun, hasil dipindahkan ---- */
+async function bukaGabungAkun() {
+  let d;
+  try { d = await api('cbtSiswa', { op: 'duplikat' }); } catch (e) { return kabar(e.message); }
+  if (!d.jumlah) return kabar('Tidak ditemukan akun dengan nama sama. 👍');
+  const isi = '<p class="ket">Ditemukan <b>' + d.jumlah + '</b> grup akun bernama sama. Untuk tiap grup, pilih <b>akun utama</b> (yang dipertahankan). Seluruh hasil ujian akun lain akan <b>dipindahkan ke akun utama</b> (tidak hilang), lalu akun lain dihapus.</p>'
+    + '<div style="max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:12px">'
+    + d.grup.map((g, gi) => `<div class="kartu" style="padding:10px"><b>${teks(g[0].nama)}</b>
+        <table style="width:100%;margin-top:6px"><thead><tr><th>Akun utama</th><th>NISN</th><th>Kelas</th><th>Jurusan</th><th>Hasil ujian</th><th>Status</th></tr></thead><tbody>
+        ${g.map((s, si) => `<tr><td style="text-align:center"><input type="radio" name="keeper${gi}" value="${teks(s.nisn)}" ${si === 0 ? 'checked' : ''}></td>
+          <td>${teks(s.nisn)}</td><td>${teks(s.kelas)}</td><td>${teks(s.jurusan || '—')}</td><td style="text-align:center">${s.hasil ? '<b>' + s.hasil + '</b>' : '0'}</td><td>${s.aktif ? 'Aktif' : 'Nonaktif'}</td></tr>`).join('')}
+        </tbody></table></div>`).join('') + '</div>';
+  await dialog({
+    judul: '👥 Gabungkan akun duplikat', tombol: 'Gabungkan semua', lebar: 720, isi: isi,
+    kerja: async () => {
+      let total = 0;
+      for (let gi = 0; gi < d.grup.length; gi++) {
+        const g = d.grup[gi], keeper = (document.querySelector('input[name="keeper' + gi + '"]:checked') || {}).value;
+        if (!keeper) continue;
+        const dups = g.map(s => s.nisn).filter(n => n !== keeper);
+        if (!dups.length) continue;
+        const r = await api('cbtSiswa', { op: 'gabung', keeper: keeper, dups: dups });
+        total += (r.ringkas && r.ringkas.sesi) || 0;
+      }
+      kabar('Akun duplikat digabungkan. ' + total + ' hasil ujian dipindahkan ke akun utama.');
+      await muatSiswa();
+    }
+  });
+}
+if ($('btnGabungAkun')) $('btnGabungAkun').onclick = () => bukaGabungAkun();
+
+/* ---- Hapus permanen akun (siswa keluar) ---- */
+if ($('btnHapusPermanen')) $('btnHapusPermanen').onclick = () => tombolProses($('btnHapusPermanen'), 'Menghapus…', async () => {
+  const nisn = Array.from(document.querySelectorAll('#tabelSiswa .pilih-siswa:checked')).map(x => x.value);
+  if (!nisn.length) return kabar('Centang siswa yang akan dihapus permanen.');
+  const nama = (SISWA || []).filter(s => nisn.indexOf(String(s.nisn)) >= 0).map(s => s.nama);
+  if (!await tanya('Hapus permanen?', `<p>Hapus <b>${nisn.length} akun siswa</b> secara <b>permanen</b> beserta <b>seluruh hasil ujian, susulan, remedial, dan kehadiran</b>?</p>
+    <p class="ket">${teks(nama.slice(0, 12).join(', '))}${nama.length > 12 ? ', …' : ''}</p>
+    <p style="color:#B4302B"><b>Tindakan ini tidak dapat dibatalkan.</b> Gunakan hanya untuk siswa yang sudah keluar/pindah.</p>`, 'Hapus permanen')) return;
+  try { const d = await api('cbtSiswa', { op: 'hapusPermanen', nisn: nisn }); kabar(d.pesan); await muatSiswa(); } catch (e) { kabar(e.message); }
 });
 
 /* =========================== UJIAN: aksi tambahan =========================== */
@@ -8849,6 +9016,300 @@ $('btnImpor').onclick = async () => {
   } finally { $('btnImpor').disabled = false; $('statusImpor').textContent = ''; }
 };
 
+/* ========================= LAPORAN KEGIATAN CBT (SAS) ========================= */
+let LAPKEG = null, LK_UJIAN = [];
+function lkIso(d) { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); }
+async function bukaLapKeg() {
+  if (!$('lkDari').value) { const t = new Date(); const a = new Date(t.getTime() - 90 * 864e5); $('lkDari').value = lkIso(a); $('lkSampai').value = lkIso(t); }
+  if (!$('lkKota').value) { $('lkKota').value = 'Pekanbaru'; }
+  if (!$('lkTglLaporan').value) { $('lkTglLaporan').value = lkIso(new Date()); }
+  if (!$('lkTapel').value) { const y = new Date().getFullYear(), m = new Date().getMonth(); $('lkTapel').value = (m >= 6 ? y + '/' + (y + 1) : (y - 1) + '/' + y); }
+  if ($('btnLkDocx')) $('btnLkDocx').classList.toggle('sembunyi', false);
+  await muatLkUjian();
+}
+async function muatLkUjian() {
+  const el = $('lkDaftarUjian'); el.innerHTML = '<span class="ket">Memuat…</span>';
+  try {
+    const d = await api('cbtLaporanKeg', { op: 'ujian', kategori: $('lkKategori').value });
+    LK_UJIAN = d.ujian || [];
+    const dari = $('lkDari').value, sampai = $('lkSampai').value;
+    const dalam = u => { if (!u.waktu_mulai) return true; const t = lkIso(new Date(u.waktu_mulai)); return (!dari || t >= dari) && (!sampai || t <= sampai); };
+    if (!LK_UJIAN.length) { el.innerHTML = '<span class="ket">Tidak ada ujian untuk jenis ini.</span>'; $('lkHitungUjian').textContent = ''; return; }
+    el.innerHTML = LK_UJIAN.map((u, i) => `<label style="display:flex;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--garis)">
+      <input type="checkbox" class="lk-ujian" value="${teks(u.exam_id)}" ${dalam(u) ? 'checked' : ''} style="width:auto">
+      <span style="flex:1"><b>${teks(u.judul_test)}</b> <span class="ket">· ${teks(u.mapel || '-')} · ${teks(u.kelas || '-')}</span></span>
+      <span class="ket">${teks(u.tanggal)}</span></label>`).join('');
+    const sinkron = () => { const n = document.querySelectorAll('#lkDaftarUjian .lk-ujian:checked').length; $('lkHitungUjian').textContent = n + ' / ' + LK_UJIAN.length + ' dipilih'; };
+    el.querySelectorAll('.lk-ujian').forEach(c => c.onchange = sinkron); sinkron();
+  } catch (e) { el.innerHTML = '<span class="ket" style="color:#B4302B">' + teks(e.message) + '</span>'; }
+}
+$('lkKategori').onchange = () => muatLkUjian().catch(e => kabar(e.message));
+$('lkDari').onchange = () => muatLkUjian().catch(() => { });
+$('lkSampai').onchange = () => muatLkUjian().catch(() => { });
+$('btnLkMuat').onclick = () => tombolProses($('btnLkMuat'), 'Memuat…', async () => {
+  const ids = Array.from(document.querySelectorAll('#lkDaftarUjian .lk-ujian:checked')).map(x => x.value);
+  const req = { op: 'data', kategori: $('lkKategori').value };
+  if (ids.length) req.exam_ids = ids; else { req.dari = $('lkDari').value; req.sampai = $('lkSampai').value; }
+  try {
+    const d = await api('cbtLaporanKeg', req); LAPKEG = d;
+    gambarLapKeg(d); prefillNarasi(d); $('lkHasil').classList.remove('sembunyi');
+    kabar('Laporan dimuat: ' + d.ringkas.jumlahUjian + ' ujian.');
+  } catch (e) { $('lkHasil').classList.add('sembunyi'); kabar(e.message); }
+});
+function gambarLapKeg(d) {
+  const r = d.ringkas;
+  $('lkAngka').innerHTML = `<div class="kartu"><b>${r.jumlahUjian}</b><span>Ujian</span></div>
+    <div class="kartu"><b>${r.totalTerdaftar}</b><span>Peserta terdaftar</span></div>
+    <div class="kartu"><b>${r.totalHadir}</b><span>Mengikuti</span></div>
+    <div class="kartu"><b style="color:var(--salah)">${r.totalTidakHadir || 0}</b><span>Tidak hadir</span></div>
+    <div class="kartu"><b>${r.rataGlobal === '' ? '—' : r.rataGlobal}</b><span>Rata-rata nilai</span></div>
+    <div class="kartu"><b>${r.persenTuntas === '' ? '—' : r.persenTuntas + '%'}</b><span>Tuntas (≥KKM)</span></div>
+    <div class="kartu"><b style="color:var(--salah)">${r.totalRemedial}</b><span>Remedial</span></div>
+    <div class="kartu"><b style="color:var(--salah)">${r.totalSusulan || 0}</b><span>Susulan tercatat</span></div>
+    <div class="kartu"><b style="color:var(--salah)">${r.totalJoki}</b><span>Joki / paper</span></div>
+    <div class="kartu"><b>${r.totalPelanggaran}</b><span>Pelanggaran</span></div>`;
+  $('tabelLapKeg').querySelector('tbody').innerHTML = d.ujian.map((u, i) => `<tr>
+    <td>${i + 1}</td><td><b>${teks(u.judul_test)}</b></td><td>${teks(u.mapel)}</td><td>${teks(u.kelas || '-')}</td><td>${teks(u.tanggal)}</td><td>${teks(String(u.kkm))}</td>
+    <td>${u.terdaftar}</td><td>${u.hadir}</td><td>${u.belum}</td><td>${u.tuntas}</td><td style="color:${u.remedial ? 'var(--salah)' : 'inherit'}">${u.remedial}</td>
+    <td style="color:${u.joki ? 'var(--salah)' : 'inherit'}">${u.joki}</td><td>${u.pelanggaran}</td><td><b>${teks(String(u.rata))}</b></td><td>${teks(String(u.min))}</td><td>${teks(String(u.maks))}</td></tr>`).join('') ||
+    '<tr><td colspan="16" class="ket">Tidak ada data.</td></tr>';
+  gambarLkLampiran(d.lampiran);
+}
+function lkTabelHtml(kol, rows, kosong) {
+  if (!rows || !rows.length) return `<p class="ket">${kosong || '(tidak ada data)'}</p>`;
+  return `<div class="gulir"><table><thead><tr>${kol.map(k => '<th>' + teks(k.h) + '</th>').join('')}</tr></thead><tbody>`
+    + rows.map((r, i) => '<tr>' + kol.map(k => `<td>${teks(String(k.f ? k.f(r, i) : (r[k.k] == null ? '' : r[k.k])))}</td>`).join('') + '</tr>').join('')
+    + '</tbody></table></div>';
+}
+function gambarLkLampiran(L) {
+  const el = $('lkLampiran'); if (!L) { el.innerHTML = '<p class="ket">Lampiran tidak tersedia.</p>'; return; }
+  const seksi = (judul, n, html) => `<details${n ? '' : ''} style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:700;padding:4px 0">${teks(judul)} <span class="ket">(${n})</span></summary><div style="padding:6px 0">${html}</div></details>`;
+  const H = {
+    jadwal: [{ h: 'No', k: 'no' }, { h: 'Ujian', k: 'judul' }, { h: 'Mapel', k: 'mapel' }, { h: 'Jenis', k: 'kategori' }, { h: 'Tanggal', k: 'tanggal' }, { h: 'Jam', k: 'jam' }, { h: 'Durasi', f: r => r.durasi + ' mnt' }, { h: 'Kelas', k: 'kelas' }, { h: 'KKM', k: 'kkm' }, { h: 'Pengawas/Pengampu', k: 'pengawas' }],
+    kehadiran: [{ h: 'No', k: 'no' }, { h: 'Ujian', k: 'judul' }, { h: 'Mapel', k: 'mapel' }, { h: 'Tanggal', k: 'tanggal' }, { h: 'Terdaftar', k: 'terdaftar' }, { h: 'Hadir', k: 'hadir' }, { h: 'Sedang', k: 'sedang' }, { h: 'Terkunci', k: 'terkunci' }, { h: 'Tidak hadir', k: 'tidakHadir' }, { h: 'Paper/Joki', k: 'paper' }],
+    peserta: [{ h: 'Ujian', k: 'ujian' }, { h: 'Mapel', k: 'mapel' }, { h: 'NISN', k: 'nisn' }, { h: 'Nama', k: 'nama' }, { h: 'Kelas', k: 'kelas' }, { h: 'Jurusan', k: 'jurusan' }, { h: 'Ruang', k: 'ruang' }, { h: 'Meja', k: 'meja' }, { h: 'Status', k: 'status' }, { h: 'Nilai', k: 'nilai' }, { h: 'Keterangan', k: 'keterangan' }],
+    pelanggaran: [{ h: 'Ujian', k: 'ujian' }, { h: 'NISN', k: 'nisn' }, { h: 'Nama', k: 'nama' }, { h: 'Kelas', k: 'kelas' }, { h: 'Tempel/Salin', k: 'salin' }, { h: 'Pindah tab', k: 'tab' }, { h: 'Multitask', k: 'multi' }, { h: 'Total', k: 'total' }, { h: 'Status', k: 'status' }],
+    susulan: [{ h: 'Mapel', k: 'mapel' }, { h: 'Ujian', k: 'ujian' }, { h: 'NISN', k: 'nisn' }, { h: 'Nama', k: 'nama' }, { h: 'Kelas', k: 'kelas' }, { h: 'Status', k: 'status' }, { h: 'Alasan', k: 'alasan' }],
+    remedial: [{ h: 'Mapel', k: 'mapel' }, { h: 'Ujian', k: 'ujian' }, { h: 'NISN', k: 'nisn' }, { h: 'Nama', k: 'nama' }, { h: 'Kelas', k: 'kelas' }, { h: 'Nilai', k: 'nilai' }, { h: 'KKM', k: 'kkm' }, { h: 'Status', k: 'status' }]
+  };
+  el.innerHTML =
+    seksi('🗓 Jadwal ujian', (L.jadwal || []).length, lkTabelHtml(H.jadwal, L.jadwal))
+    + seksi('✅ Rekap kehadiran', (L.kehadiran || []).length, lkTabelHtml(H.kehadiran, L.kehadiran))
+    + seksi('👥 Daftar siswa peserta ujian', (L.peserta || []).length, lkTabelHtml(H.peserta, L.peserta))
+    + seksi('🕵 Rekap kejadian & pelanggaran', (L.pelanggaran || []).length, lkTabelHtml(H.pelanggaran, L.pelanggaran, 'Tidak ada pelanggaran tercatat. 👍'))
+    + seksi('📝 Rekap susulan', (L.susulan || []).length, lkTabelHtml(H.susulan, L.susulan, 'Belum ada peserta susulan.'))
+    + seksi('📘 Rekap remedial', (L.remedial || []).length, lkTabelHtml(H.remedial, L.remedial, 'Belum ada peserta remedial.'));
+}
+function prefillNarasi(d) {
+  const lembaga = d.lembaga.nama, kat = $('lkKategori').value;
+  const namaKeg = kat === 'SAS' ? 'Sumatif Akhir Semester (SAS)' : kat === 'STS' ? 'Sumatif Tengah Semester (STS)' : kat === 'Daily Test' ? 'Ulangan Harian' : 'Ujian';
+  const set = (id, v) => { if (!$(id).value) $(id).value = v; };
+  set('lkJudul', 'LAPORAN PELAKSANAAN ' + namaKeg.toUpperCase() + ' BERBASIS CBT');
+  set('lkKota', d.lembaga.kota || 'Pekanbaru');
+  set('lkKepala', d.lembaga.kepala || '');
+  set('lkNipKepala', d.lembaga.nip_kepala || '');
+  set('lkSekretaris', '');
+  set('lkKetua', d.lembaga.penyusun || '');
+  set('lkLatar', namaKeg + ' merupakan kegiatan penilaian untuk mengukur ketercapaian kompetensi peserta didik pada akhir periode pembelajaran. Pelaksanaan di ' + lembaga + ' diselenggarakan berbasis komputer (CBT) guna meningkatkan efisiensi, keamanan, objektivitas, dan kecepatan pengolahan hasil.');
+  set('lkTujuan', 'Mengukur ketercapaian kompetensi peserta didik secara objektif; menyediakan data hasil belajar yang akurat; serta menjadi bahan evaluasi proses pembelajaran bagi guru dan satuan pendidikan.');
+  set('lkKendala', 'Secara umum pelaksanaan berjalan lancar dan tertib. Kendala teknis bersifat minor (kestabilan jaringan dan kesiapan perangkat sebagian peserta) dan dapat ditangani panitia saat pelaksanaan.');
+  set('lkSolusi', 'Menyiapkan perangkat/ruang cadangan, pengawasan anti-kecurangan, pelaksanaan ujian susulan bagi peserta yang berhalangan, serta program remedial bagi peserta yang belum mencapai KKM.');
+  set('lkSaran', 'Pelaksanaan ' + namaKeg + ' berbasis CBT berjalan dengan baik dan direkomendasikan untuk dilanjutkan pada periode berikutnya dengan peningkatan kesiapan infrastruktur dan pelatihan pengawas.');
+}
+function lkModel() {
+  if (!LAPKEG) return null;
+  const v = id => ($(id) ? $(id).value : '') || '';
+  const tglId = s => { try { return new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s; } };
+  return {
+    data: LAPKEG, judul: v('lkJudul') || 'LAPORAN PELAKSANAAN SAS BERBASIS CBT',
+    lembaga: LAPKEG.lembaga.nama, kota: v('lkKota'), tglLaporan: v('lkTglLaporan') ? tglId(v('lkTglLaporan')) : tglCetak(),
+    tapel: v('lkTapel'), periode: LAPKEG.periode.label,
+    latar: v('lkLatar'), tujuan: v('lkTujuan'), kendala: v('lkKendala'), solusi: v('lkSolusi'), saran: v('lkSaran'),
+    ketua: v('lkKetua'), sekretaris: v('lkSekretaris'), kepala: v('lkKepala'), nipKepala: v('lkNipKepala')
+  };
+}
+const LK_KOL = [{ h: 'No', w: 5, c: 'center' }, { h: 'Ujian', w: 30, c: 'left' }, { h: 'Mapel', w: 18, c: 'left' }, { h: 'Kelas', w: 16, c: 'left' }, { h: 'Tanggal', w: 13, c: 'center' }, { h: 'KKM', w: 7, c: 'center' }, { h: 'Terdaftar', w: 10, c: 'center' }, { h: 'Hadir', w: 8, c: 'center' }, { h: 'Belum', w: 8, c: 'center' }, { h: 'Tuntas', w: 8, c: 'center' }, { h: 'Remedial', w: 9, c: 'center' }, { h: 'Joki', w: 7, c: 'center' }, { h: 'Langgar', w: 8, c: 'center' }, { h: 'Rata', w: 8, c: 'center' }, { h: 'Min', w: 7, c: 'center' }, { h: 'Maks', w: 7, c: 'center' }];
+function lkRow(u, i) { return [i + 1, u.judul_test, u.mapel, u.kelas || '-', u.tanggal, u.kkm, u.terdaftar, u.hadir, u.belum, u.tuntas, u.remedial, u.joki, u.pelanggaran, u.rata, u.min, u.maks]; }
+function lkRingkasBaris(m) {
+  const r = m.data.ringkas;
+  return [['Nama kegiatan', m.judul], ['Satuan pendidikan', m.lembaga], ['Tahun pelajaran', m.tapel], ['Periode pelaksanaan', m.periode],
+  ['Jenis ujian', m.data.kategori], ['Jumlah ujian', r.jumlahUjian], ['Mata pelajaran', (r.mapel || []).join(', ')], ['Kelas terlibat', (r.kelas || []).join(', ')],
+  ['Pengawas/pengampu', (r.pengawas || []).join(', ')], ['Peserta terdaftar', r.totalTerdaftar], ['Peserta mengikuti', r.totalHadir],
+  ['Peserta dinilai', r.totalDinilai], ['Tuntas (≥ KKM)', r.totalTuntas + (r.persenTuntas === '' ? '' : ' (' + r.persenTuntas + '%)')], ['Perlu remedial', r.totalRemedial],
+  ['Ujian paper (joki)', r.totalJoki], ['Total pelanggaran', r.totalPelanggaran], ['Rata-rata nilai', r.rataGlobal], ['Nilai terendah', r.nilaiMin], ['Nilai tertinggi', r.nilaiMaks]];
+}
+/* ---- spesifikasi kolom tiap lampiran (dipakai Excel/Word/PDF/JSON) ---- */
+const LK_LAMP = [
+  { key: 'jadwal', judul: 'Lampiran 1 — Jadwal Ujian', kol: [
+    { h: 'No', k: 'no', w: 5, pw: 16, c: 'center' }, { h: 'Ujian', k: 'judul', w: 26, pw: '*', c: 'left' }, { h: 'Mapel', k: 'mapel', w: 16, pw: 48, c: 'left' }, { h: 'Jenis', k: 'kategori', w: 12, pw: 42, c: 'center' }, { h: 'Tanggal', k: 'tanggal', w: 12, pw: 44, c: 'center' }, { h: 'Jam', k: 'jam', w: 12, pw: 44, c: 'center' }, { h: 'Durasi', f: r => r.durasi + ' mnt', w: 9, pw: 34, c: 'center' }, { h: 'Kelas', k: 'kelas', w: 20, pw: 70, c: 'left' }, { h: 'KKM', k: 'kkm', w: 6, pw: 24, c: 'center' }, { h: 'Pengawas/Pengampu', k: 'pengawas', w: 26, pw: 80, c: 'left' } ] },
+  { key: 'kehadiran', judul: 'Lampiran 2 — Rekap Kehadiran', kol: [
+    { h: 'No', k: 'no', w: 5, pw: 16, c: 'center' }, { h: 'Ujian', k: 'judul', w: 28, pw: '*', c: 'left' }, { h: 'Mapel', k: 'mapel', w: 16, pw: 60, c: 'left' }, { h: 'Tanggal', k: 'tanggal', w: 12, pw: 48, c: 'center' }, { h: 'Terdaftar', k: 'terdaftar', w: 10, pw: 44, c: 'center' }, { h: 'Hadir', k: 'hadir', w: 8, pw: 36, c: 'center' }, { h: 'Sedang', k: 'sedang', w: 8, pw: 38, c: 'center' }, { h: 'Terkunci', k: 'terkunci', w: 9, pw: 44, c: 'center' }, { h: 'Tidak hadir', k: 'tidakHadir', w: 10, pw: 48, c: 'center' }, { h: 'Paper/Joki', k: 'paper', w: 9, pw: 44, c: 'center' } ] },
+  { key: 'peserta', judul: 'Lampiran 3 — Daftar Siswa Peserta Ujian',
+    kol: [ { h: 'Ujian', k: 'ujian', w: 24, c: 'left' }, { h: 'Mapel', k: 'mapel', w: 14, c: 'left' }, { h: 'NISN', k: 'nisn', w: 16, c: 'left' }, { h: 'Nama', k: 'nama', w: 28, c: 'left' }, { h: 'Kelas', k: 'kelas', w: 14, c: 'left' }, { h: 'Jurusan', k: 'jurusan', w: 12, c: 'center' }, { h: 'Ruang', k: 'ruang', w: 12, c: 'center' }, { h: 'Meja', k: 'meja', w: 8, c: 'center' }, { h: 'Status', k: 'status', w: 16, c: 'left' }, { h: 'Nilai', k: 'nilai', w: 8, c: 'center' }, { h: 'Keterangan', k: 'keterangan', w: 14, c: 'left' } ],
+    kolDoc: [ { h: 'NISN', k: 'nisn', pw: 56, c: 'left' }, { h: 'Nama', k: 'nama', pw: '*', c: 'left' }, { h: 'Kelas', k: 'kelas', pw: 54, c: 'left' }, { h: 'Jurusan', k: 'jurusan', pw: 42, c: 'center' }, { h: 'Ruang', k: 'ruang', pw: 42, c: 'center' }, { h: 'Meja', k: 'meja', pw: 28, c: 'center' }, { h: 'Status', k: 'status', pw: 64, c: 'left' }, { h: 'Nilai', k: 'nilai', pw: 30, c: 'center' }, { h: 'Ket.', k: 'keterangan', pw: 50, c: 'left' } ] },
+  { key: 'pelanggaran', judul: 'Lampiran 4 — Rekap Kejadian & Pelanggaran', kol: [
+    { h: 'Ujian', k: 'ujian', w: 26, pw: '*', c: 'left' }, { h: 'NISN', k: 'nisn', w: 16, pw: 60, c: 'left' }, { h: 'Nama', k: 'nama', w: 28, pw: 110, c: 'left' }, { h: 'Kelas', k: 'kelas', w: 14, pw: 54, c: 'left' }, { h: 'Tempel/Salin', k: 'salin', w: 11, pw: 50, c: 'center' }, { h: 'Pindah tab', k: 'tab', w: 10, pw: 48, c: 'center' }, { h: 'Multitask', k: 'multi', w: 10, pw: 48, c: 'center' }, { h: 'Total', k: 'total', w: 8, pw: 34, c: 'center' }, { h: 'Status', k: 'status', w: 12, pw: 54, c: 'left' } ] },
+  { key: 'susulan', judul: 'Lampiran 5 — Rekap Ujian Susulan', kol: [
+    { h: 'Mapel', k: 'mapel', w: 18, pw: 70, c: 'left' }, { h: 'Ujian', k: 'ujian', w: 24, pw: '*', c: 'left' }, { h: 'NISN', k: 'nisn', w: 16, pw: 60, c: 'left' }, { h: 'Nama', k: 'nama', w: 28, pw: 110, c: 'left' }, { h: 'Kelas', k: 'kelas', w: 14, pw: 54, c: 'left' }, { h: 'Status', k: 'status', w: 14, pw: 60, c: 'left' }, { h: 'Alasan', k: 'alasan', w: 26, pw: 90, c: 'left' } ] },
+  { key: 'remedial', judul: 'Lampiran 6 — Rekap Remedial', kol: [
+    { h: 'Mapel', k: 'mapel', w: 18, pw: 70, c: 'left' }, { h: 'Ujian', k: 'ujian', w: 24, pw: '*', c: 'left' }, { h: 'NISN', k: 'nisn', w: 16, pw: 60, c: 'left' }, { h: 'Nama', k: 'nama', w: 28, pw: 110, c: 'left' }, { h: 'Kelas', k: 'kelas', w: 14, pw: 54, c: 'left' }, { h: 'Nilai', k: 'nilai', w: 8, pw: 36, c: 'center' }, { h: 'KKM', k: 'kkm', w: 7, pw: 32, c: 'center' }, { h: 'Status', k: 'status', w: 14, pw: 56, c: 'left' } ] }
+];
+function lkCell(c, r, i) { const v = c.f ? c.f(r, i) : r[c.k]; return v == null ? '' : v; }
+function lkLampRows(L, spec) { return (L && L[spec.key]) || []; }
+
+async function lapKegExcel() {
+  const m = lkModel(); if (!m) return;
+  await muatPustaka('exceljs', () => !!window.ExcelJS);
+  const EJS = window.ExcelJS, wb = new EJS.Workbook(); wb.creator = 'CBT ' + NAMA_SEKOLAH;
+  // Sheet 1: RINGKASAN
+  const ws = wb.addWorksheet('RINGKASAN'); ws.getColumn(1).width = 28; ws.getColumn(2).width = 70;
+  ws.mergeCells('A1:B1'); const h1 = ws.getCell('A1'); h1.value = m.judul; h1.font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } }; h1.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; h1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; ws.getRow(1).height = 34;
+  ws.mergeCells('A2:B2'); const h2 = ws.getCell('A2'); h2.value = m.lembaga + ' · ' + m.kota; h2.font = { bold: true, color: { argb: 'FF14633A' } }; h2.alignment = { horizontal: 'center' };
+  let rr = 4; lkRingkasBaris(m).forEach(p => { const a = ws.getCell('A' + rr), b = ws.getCell('B' + rr); a.value = p[0]; b.value = p[1] == null ? '' : p[1]; a.font = { bold: true, color: { argb: 'FF14633A' } }; a.border = _garisXLS(EJS, GARIS_H); b.border = _garisXLS(EJS, GARIS_H); a.alignment = { vertical: 'middle' }; b.alignment = { vertical: 'middle', wrapText: true }; rr++; });
+  // Sheet 2: REKAP UJIAN
+  const wr = wb.addWorksheet('REKAP UJIAN', { views: [{ state: 'frozen', ySplit: 1 }] });
+  wr.columns = LK_KOL.map(k => ({ width: k.w }));
+  const hr = wr.getRow(1); LK_KOL.forEach((k, i) => { const c = hr.getCell(i + 1); c.value = k.h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = _garisXLS(EJS, GARIS_H); }); hr.height = 20;
+  m.data.ujian.forEach((u, idx) => { const row = wr.getRow(2 + idx); lkRow(u, idx).forEach((v, i) => { const c = row.getCell(i + 1); c.value = (v === '' || v == null ? '' : v); c.border = _garisXLS(EJS, GARIS_H); c.alignment = { vertical: 'middle', horizontal: LK_KOL[i].c, wrapText: i === 1 || i === 3 }; if (idx % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_ZEBRA } }; }); });
+  // Lampiran: satu sheet per lampiran
+  const namaSheet = { jadwal: 'LAMP 1 Jadwal', kehadiran: 'LAMP 2 Kehadiran', peserta: 'LAMP 3 Peserta', pelanggaran: 'LAMP 4 Pelanggaran', susulan: 'LAMP 5 Susulan', remedial: 'LAMP 6 Remedial' };
+  LK_LAMP.forEach(function (spec) {
+    const rows = lkLampRows(m.data.lampiran, spec), kol = spec.kol;
+    const ws2 = wb.addWorksheet(namaSheet[spec.key] || spec.key, { views: [{ state: 'frozen', ySplit: 2 }] });
+    ws2.columns = kol.map(k => ({ width: k.w || 14 }));
+    const last = String.fromCharCode(64 + kol.length);
+    ws2.mergeCells('A1:' + last + '1'); const tt = ws2.getCell('A1'); tt.value = spec.judul + ' — ' + rows.length + ' baris'; tt.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }; tt.alignment = { horizontal: 'center', vertical: 'middle' }; tt.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; ws2.getRow(1).height = 22;
+    const hr2 = ws2.getRow(2); kol.forEach((k, i) => { const c = hr2.getCell(i + 1); c.value = k.h; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_H } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = _garisXLS(EJS, GARIS_H); });
+    rows.forEach((r, idx) => { const row = ws2.getRow(3 + idx); kol.forEach((k, i) => { const c = row.getCell(i + 1); c.value = lkCell(k, r, idx); c.border = _garisXLS(EJS, GARIS_H); c.alignment = { vertical: 'middle', horizontal: k.c || 'left', wrapText: true }; if (idx % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HIJAU_ZEBRA } }; }); });
+    if (!rows.length) { ws2.mergeCells('A3:' + last + '3'); const c = ws2.getCell('A3'); c.value = '(tidak ada data)'; c.alignment = { horizontal: 'center' }; c.font = { italic: true, color: { argb: 'FF888888' } }; }
+    ws2.autoFilter = 'A2:' + last + '2';
+  });
+  const buf = await wb.xlsx.writeBuffer();
+  unduhBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namaBerkas(m.judul) + '.xlsx');
+}
+async function lapKegDocx() {
+  const m = lkModel(); if (!m) return;
+  await muatPustaka('docx', () => !!window.docx);
+  const D = window.docx, C = D.AlignmentType.CENTER, J = D.AlignmentType.JUSTIFIED;
+  const P = (t, o) => new D.Paragraph(Object.assign({ children: [new D.TextRun(Object.assign({ text: t == null ? '' : String(t), size: 22 }, o && o.run || {}))] }, o && o.par || {}));
+  const H = (t) => new D.Paragraph({ spacing: { before: 200, after: 80 }, children: [new D.TextRun({ text: t, bold: true, size: 24, color: HIJAU_H })] });
+  const batas = { style: D.BorderStyle.SINGLE, size: 4, color: GARIS_H }, bSel = { top: batas, bottom: batas, left: batas, right: batas };
+  const sel = (t, o) => new D.TableCell({ borders: bSel, shading: o && o.fill ? { fill: o.fill, type: D.ShadingType.CLEAR, color: 'auto' } : undefined, columnSpan: o && o.span, margins: { top: 30, bottom: 30, left: 50, right: 50 }, children: [new D.Paragraph({ alignment: o && o.center ? C : D.AlignmentType.LEFT, children: [new D.TextRun({ text: t == null ? '' : String(t), bold: !!(o && o.bold), color: (o && o.color) || '000000', size: 15 })] })] });
+  const rowH = new D.TableRow({ tableHeader: true, children: LK_KOL.map(k => sel(k.h, { fill: HIJAU_H, bold: true, color: 'FFFFFF', center: true })) });
+  const rowsD = m.data.ujian.map((u, idx) => new D.TableRow({ children: lkRow(u, idx).map((v, i) => sel(v, { fill: idx % 2 ? HIJAU_ZEBRA : null, center: LK_KOL[i].c === 'center' })) }));
+  const tabel = new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [rowH].concat(rowsD) });
+  const ringkasRows = lkRingkasBaris(m).map(p => new D.TableRow({ children: [sel(p[0], { bold: true, fill: 'F1F5F9' }), sel(p[1])] }));
+  const tRingkas = new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, columnWidths: [3200, 6300], rows: ringkasRows });
+  const ttd = new D.Table({
+    width: { size: 100, type: D.WidthType.PERCENTAGE }, borders: { top: { style: D.BorderStyle.NONE }, bottom: { style: D.BorderStyle.NONE }, left: { style: D.BorderStyle.NONE }, right: { style: D.BorderStyle.NONE }, insideHorizontal: { style: D.BorderStyle.NONE }, insideVertical: { style: D.BorderStyle.NONE } },
+    rows: [new D.TableRow({ children: [
+      new D.TableCell({ borders: {}, children: [P('Mengetahui,', { par: { alignment: C } }), P('Kepala Sekolah', { par: { alignment: C } }), P('', { par: { spacing: { after: 900 } } }), P(m.kepala || '(…………………………)', { run: { bold: true, underline: {} }, par: { alignment: C } }), P(m.nipKepala ? 'NIP. ' + m.nipKepala : '', { par: { alignment: C } })] }),
+      new D.TableCell({ borders: {}, children: [P(m.kota + ', ' + m.tglLaporan, { par: { alignment: C } }), P('Ketua Panitia / Proktor', { par: { alignment: C } }), P('', { par: { spacing: { after: 900 } } }), P(m.ketua || '(…………………………)', { run: { bold: true, underline: {} }, par: { alignment: C } })] })
+    ] })]
+  });
+  const kop = [
+    P(m.judul, { run: { bold: true, size: 30, color: HIJAU_H }, par: { alignment: C, spacing: { after: 60 } } }),
+    P(m.lembaga, { run: { bold: true, size: 24 }, par: { alignment: C } }),
+    P('Tahun Pelajaran ' + m.tapel + ' · Periode ' + m.periode, { run: { italics: true, color: '555555' }, par: { alignment: C, spacing: { after: 120 } } }),
+    P('Disusun oleh: ' + (m.ketua || '-') + ' · ' + m.kota + ', ' + m.tglLaporan, { run: { size: 18, color: '777777' }, par: { alignment: C, spacing: { after: 240 } } })
+  ];
+  const kata = [H('KATA PENGANTAR'), P('Puji syukur kami panjatkan ke hadirat Allah SWT atas terlaksananya ' + m.judul.replace(/^LAPORAN PELAKSANAAN /i, '') + ' di ' + m.lembaga + '. Laporan ini disusun sebagai bentuk pertanggungjawaban pelaksanaan kegiatan sekaligus bahan evaluasi. Kami mengucapkan terima kasih kepada semua pihak yang telah membantu. Kami menyadari laporan ini masih memiliki kekurangan, sehingga saran dan masukan sangat kami harapkan.', { par: { alignment: J, spacing: { after: 120 } } })];
+  const bab1 = [H('BAB I — PENDAHULUAN'), P('A. Latar Belakang', { run: { bold: true } }), P(m.latar, { par: { alignment: J, spacing: { after: 80 } } }), P('B. Maksud dan Tujuan', { run: { bold: true } }), P(m.tujuan, { par: { alignment: J, spacing: { after: 80 } } })];
+  const r = m.data.ringkas;
+  const bab2 = [H('BAB II — PELAKSANAAN KEGIATAN'),
+    P('Kegiatan ' + m.data.kategori + ' dilaksanakan secara berbasis komputer (CBT) pada periode ' + m.periode + ', diikuti oleh ' + r.totalTerdaftar + ' peserta terdaftar pada kelas ' + (r.kelas || []).join(', ') + '. Rekapitulasi pelaksanaan per mata pelajaran/ujian disajikan pada tabel berikut.', { par: { alignment: J, spacing: { after: 100 } } }),
+    tabel];
+  const bab3 = [H('BAB III — HASIL DAN EVALUASI'),
+    P('A. Hasil Kegiatan', { run: { bold: true } }),
+    P('Dari ' + r.totalHadir + ' peserta yang mengikuti ujian, sebanyak ' + r.totalDinilai + ' peserta telah memperoleh nilai dengan rata-rata ' + (r.rataGlobal === '' ? '-' : r.rataGlobal) + '. Peserta yang tuntas (mencapai KKM) sebanyak ' + r.totalTuntas + (r.persenTuntas === '' ? '' : ' (' + r.persenTuntas + '%)') + ', sedangkan ' + r.totalRemedial + ' peserta mengikuti program remedial. Tercatat ' + r.totalJoki + ' peserta mengikuti ujian paper karena pelanggaran berat (joki), dan ' + r.totalPelanggaran + ' indikasi pelanggaran terpantau sistem.', { par: { alignment: J, spacing: { after: 80 } } }),
+    P('Ringkasan data:', { run: { bold: true }, par: { spacing: { after: 40 } } }), tRingkas,
+    P('B. Kendala / Hambatan', { run: { bold: true }, par: { spacing: { before: 120 } } }), P(m.kendala, { par: { alignment: J, spacing: { after: 60 } } }),
+    P('C. Solusi / Tindak Lanjut', { run: { bold: true } }), P(m.solusi, { par: { alignment: J } })];
+  const bab4 = [H('BAB IV — PENUTUP'), P(m.saran, { par: { alignment: J, spacing: { after: 300 } } }), ttd];
+  // ---- LAMPIRAN ----
+  const lampTabel = (kol, rows) => {
+    const rh = new D.TableRow({ tableHeader: true, children: kol.map(k => sel(k.h, { fill: HIJAU_H, bold: true, color: 'FFFFFF', center: true })) });
+    const rr = rows.map((r, idx) => new D.TableRow({ children: kol.map(k => sel(lkCell(k, r, idx), { fill: idx % 2 ? HIJAU_ZEBRA : null, center: k.c === 'center' })) }));
+    if (!rows.length) rr.push(new D.TableRow({ children: [new D.TableCell({ borders: bSel, columnSpan: kol.length, children: [new D.Paragraph({ alignment: C, children: [new D.TextRun({ text: '(tidak ada data)', italics: true, color: '888888', size: 15 })] })] })] }));
+    return new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [rh].concat(rr) });
+  };
+  let lampAll = [new D.Paragraph({ pageBreakBefore: true, spacing: { after: 80 }, children: [new D.TextRun({ text: 'LAMPIRAN', bold: true, size: 28, color: HIJAU_H })] })];
+  LK_LAMP.forEach(function (spec) {
+    const rows = lkLampRows(m.data.lampiran, spec), kol = spec.kolDoc || spec.kol;
+    lampAll.push(H(spec.judul + ' (' + rows.length + ')'));
+    lampAll.push(lampTabel(kol, rows));
+    lampAll.push(P('', { par: { spacing: { after: 120 } } }));
+  });
+  const docu = new D.Document({ styles: { default: { document: { run: { font: 'Times New Roman' } } } }, sections: [{ properties: { page: { margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children: kop.concat(kata, bab1, bab2, bab3, bab4, lampAll) }] });
+  const blob = await D.Packer.toBlob(docu); unduhBlob(blob, namaBerkas(m.judul) + '.docx');
+}
+function lkPdfLampiran(L) {
+  const out = [{ text: 'LAMPIRAN', bold: true, fontSize: 14, color: '#' + HIJAU_H, pageBreak: 'before', margin: [0, 0, 0, 6] }];
+  LK_LAMP.forEach(function (spec) {
+    const rows = lkLampRows(L, spec), kol = spec.kolDoc || spec.kol;
+    out.push({ text: spec.judul + ' (' + rows.length + ')', bold: true, color: '#' + HIJAU_H, margin: [0, 8, 0, 3], fontSize: 10 });
+    const body = [kol.map(k => ({ text: k.h, bold: true, color: 'white', fillColor: '#' + HIJAU_H, alignment: 'center', fontSize: 6, margin: [0, 2, 0, 2] }))];
+    if (!rows.length) body.push([{ text: '(tidak ada data)', colSpan: kol.length, italics: true, color: '#888', alignment: 'center', fontSize: 7 }].concat(Array(kol.length - 1).fill({})));
+    rows.forEach((r, idx) => body.push(kol.map(k => ({ text: String(lkCell(k, r, idx)), fillColor: idx % 2 ? '#' + HIJAU_ZEBRA : null, alignment: k.c || 'left', fontSize: 6 }))));
+    out.push({ table: { headerRows: 1, widths: kol.map(k => k.pw || '*'), body: body }, layout: { hLineColor: () => '#' + GARIS_H, vLineColor: () => '#' + GARIS_H, hLineWidth: () => 0.4, vLineWidth: () => 0.4 } });
+  });
+  return out;
+}
+async function lapKegPdf() {
+  const m = lkModel(); if (!m) return;
+  await muatPustaka('pdfmake', () => !!window.pdfMake); await muatPustaka('vfs', () => !!(window.pdfMake && pdfMake.vfs && pdfMake.vfs['Roboto-Regular.ttf']));
+  const r = m.data.ringkas;
+  const head = LK_KOL.map(k => ({ text: k.h, bold: true, color: 'white', fillColor: '#' + HIJAU_H, alignment: 'center', fontSize: 7, margin: [0, 2, 0, 2] }));
+  const body = [head];
+  m.data.ujian.forEach((u, idx) => { body.push(lkRow(u, idx).map((v, i) => ({ text: v == null ? '' : String(v), fillColor: idx % 2 ? '#' + HIJAU_ZEBRA : null, alignment: LK_KOL[i].c, fontSize: 7 }))); });
+  const kv = lkRingkasBaris(m).map(p => [{ text: p[0], bold: true, fillColor: '#F1F5F9', fontSize: 9 }, { text: p[1] == null ? '' : String(p[1]), fontSize: 9 }]);
+  const doc = {
+    pageSize: 'A4', pageMargins: [48, 56, 48, 48],
+    content: [
+      { text: m.judul, bold: true, fontSize: 15, color: '#' + HIJAU_H, alignment: 'center' },
+      { text: m.lembaga + ' · ' + m.kota, bold: true, alignment: 'center', margin: [0, 2, 0, 0] },
+      { text: 'Tahun Pelajaran ' + m.tapel + ' · Periode ' + m.periode, italics: true, color: '#555', alignment: 'center', fontSize: 10, margin: [0, 1, 0, 0] },
+      { text: 'Disusun oleh: ' + (m.ketua || '-') + ' · ' + m.kota + ', ' + m.tglLaporan, color: '#777', alignment: 'center', fontSize: 9, margin: [0, 2, 0, 12] },
+      { text: 'KATA PENGANTAR', bold: true, color: '#' + HIJAU_H, margin: [0, 6, 0, 3] },
+      { text: 'Puji syukur kami panjatkan ke hadirat Allah SWT atas terlaksananya kegiatan ini di ' + m.lembaga + '. Laporan ini disusun sebagai bentuk pertanggungjawaban sekaligus bahan evaluasi pelaksanaan. Kami mengucapkan terima kasih kepada semua pihak yang terlibat.', alignment: 'justify', margin: [0, 0, 0, 6] },
+      { text: 'BAB I — PENDAHULUAN', bold: true, color: '#' + HIJAU_H, margin: [0, 6, 0, 3] },
+      { text: 'A. Latar Belakang', bold: true }, { text: m.latar, alignment: 'justify', margin: [0, 0, 0, 4] },
+      { text: 'B. Maksud dan Tujuan', bold: true }, { text: m.tujuan, alignment: 'justify', margin: [0, 0, 0, 6] },
+      { text: 'BAB II — PELAKSANAAN KEGIATAN', bold: true, color: '#' + HIJAU_H, margin: [0, 6, 0, 3] },
+      { text: 'Kegiatan ' + m.data.kategori + ' dilaksanakan berbasis komputer (CBT) pada periode ' + m.periode + ', diikuti ' + r.totalTerdaftar + ' peserta terdaftar pada kelas ' + (r.kelas || []).join(', ') + '. Rekapitulasi per ujian:', alignment: 'justify', margin: [0, 0, 0, 6] },
+      { table: { headerRows: 1, widths: [12, '*', 44, 40, 42, 18, 26, 20, 20, 24, 28, 18, 24, 22, 18, 20], body: body }, layout: { hLineColor: () => '#' + GARIS_H, vLineColor: () => '#' + GARIS_H, hLineWidth: () => 0.5, vLineWidth: () => 0.5 } },
+      { text: 'BAB III — HASIL DAN EVALUASI', bold: true, color: '#' + HIJAU_H, margin: [0, 10, 0, 3] },
+      { text: 'A. Hasil Kegiatan', bold: true },
+      { text: 'Dari ' + r.totalHadir + ' peserta yang mengikuti, ' + r.totalDinilai + ' peserta memperoleh nilai dengan rata-rata ' + (r.rataGlobal === '' ? '-' : r.rataGlobal) + '. Tuntas (≥KKM): ' + r.totalTuntas + (r.persenTuntas === '' ? '' : ' (' + r.persenTuntas + '%)') + '; remedial: ' + r.totalRemedial + '; ujian paper (joki): ' + r.totalJoki + '; pelanggaran terpantau: ' + r.totalPelanggaran + '.', alignment: 'justify', margin: [0, 0, 0, 6] },
+      { table: { widths: [160, '*'], body: kv }, layout: { hLineColor: () => '#' + GARIS_H, vLineColor: () => '#' + GARIS_H, hLineWidth: () => 0.5, vLineWidth: () => 0.5 }, margin: [0, 0, 0, 6] },
+      { text: 'B. Kendala / Hambatan', bold: true }, { text: m.kendala, alignment: 'justify', margin: [0, 0, 0, 4] },
+      { text: 'C. Solusi / Tindak Lanjut', bold: true }, { text: m.solusi, alignment: 'justify', margin: [0, 0, 0, 6] },
+      { text: 'BAB IV — PENUTUP', bold: true, color: '#' + HIJAU_H, margin: [0, 6, 0, 3] },
+      { text: m.saran, alignment: 'justify', margin: [0, 0, 0, 24] },
+      { columns: [
+        { stack: [{ text: 'Mengetahui,', alignment: 'center' }, { text: 'Kepala Sekolah', alignment: 'center' }, { text: '\n\n\n' }, { text: m.kepala || '(…………………………)', bold: true, decoration: 'underline', alignment: 'center' }, { text: m.nipKepala ? 'NIP. ' + m.nipKepala : '', alignment: 'center' }] },
+        { stack: [{ text: m.kota + ', ' + m.tglLaporan, alignment: 'center' }, { text: 'Ketua Panitia / Proktor', alignment: 'center' }, { text: '\n\n\n' }, { text: m.ketua || '(…………………………)', bold: true, decoration: 'underline', alignment: 'center' }] }
+      ] }
+    ].concat(lkPdfLampiran(m.data.lampiran)),
+    footer: (cur, tot) => ({ columns: [{ text: m.lembaga, fontSize: 7, color: '#aaa', margin: [48, 0, 0, 0] }, { text: 'Halaman ' + cur + ' / ' + tot, alignment: 'right', fontSize: 7, color: '#aaa', margin: [0, 0, 48, 0] }] }),
+    defaultStyle: { fontSize: 10, font: 'Roboto' }
+  };
+  await new Promise(res => pdfMake.createPdf(doc).getBlob(b => { unduhBlob(b, namaBerkas(m.judul) + '.pdf'); res(); }));
+}
+function lapKegJson() {
+  const m = lkModel(); if (!m) return;
+  const out = { format: 'laporan-kegiatan-cbt-v1', dibuat: new Date().toISOString(), judul: m.judul, satuan_pendidikan: m.lembaga, kota: m.kota,
+    tahun_pelajaran: m.tapel, periode: m.periode, jenis_ujian: m.data.kategori, tanggal_laporan: m.tglLaporan,
+    narasi: { latar_belakang: m.latar, maksud_tujuan: m.tujuan, kendala: m.kendala, solusi: m.solusi, kesimpulan_saran: m.saran },
+    penanggung_jawab: { ketua_panitia: m.ketua, sekretaris: m.sekretaris, kepala_sekolah: m.kepala, nip_kepala: m.nipKepala },
+    ringkasan: m.data.ringkas, ujian: m.data.ujian, lampiran: m.data.lampiran };
+  unduhBlob(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), namaBerkas(m.judul) + '.json');
+}
+if ($('btnLkXlsx')) $('btnLkXlsx').onclick = () => tombolProses($('btnLkXlsx'), 'Excel…', () => lapKegExcel().catch(e => kabar(e.message)));
+if ($('btnLkDocx')) $('btnLkDocx').onclick = () => tombolProses($('btnLkDocx'), 'Word…', () => lapKegDocx().catch(e => kabar(e.message)));
+if ($('btnLkPdf')) $('btnLkPdf').onclick = () => tombolProses($('btnLkPdf'), 'PDF…', () => lapKegPdf().catch(e => kabar(e.message)));
+if ($('btnLkJson')) $('btnLkJson').onclick = () => { try { lapKegJson(); } catch (e) { kabar(e.message); } };
+
 /* ===================== dibuka dari tab "Try Out UTBK" portal guru & admin ===================== */
 let sudahDimuat = false;
 window.bukaTryout = async function () {
@@ -8862,4 +9323,4 @@ window.bukaTryout = async function () {
 <script>window.__berkasUtuh = true;</script>
 </body>
 </html>
-<!-- AKHIR BERKAS Guru · 922911 -->
+<!-- AKHIR BERKAS Guru · 960579 -->
